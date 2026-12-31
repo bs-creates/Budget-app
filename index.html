@@ -155,33 +155,47 @@
     }
     .msg { margin-top: 8px; font-size: 0.88rem; color: var(--accent); }
     @media print {
-      .no-print, .alerts { display: none !important; }
+      .no-print, .alerts, #entryForm, .split-box { display: none !important; }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        filter: none !important;
       }
-      body { background: #fff; color: #000; }
+      @page { margin: 10mm; }
+      body { background: #fff !important; color: #0f172a !important; }
+      .wrap { padding: 0 !important; }
       .card, .period-bar, header, footer {
-        background: #fff;
-        color: #000;
-        border-color: #cbd5e1;
-        box-shadow: none;
+        background: #fff !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
       }
       .brand-logo {
-        background: linear-gradient(135deg, #fbbf24, #f59e0b) !important;
+        background: #fbbf24 !important;
         color: #111827 !important;
-        box-shadow: none !important;
       }
-      .bs-gold { color: #d97706 !important; }
-      .tiranga-title {
-        filter: drop-shadow(0 0 0.7px rgba(15, 23, 42, 0.8));
+      .bs-gold {
+        color: #b45309 !important;
+        font-weight: 800 !important;
       }
       .tiranga-title span {
-        background: linear-gradient(180deg, #ff9933 0%, #ff9933 33%, #ffffff 33%, #ffffff 66%, #138808 66%, #138808 100%) !important;
-        -webkit-background-clip: text !important;
-        background-clip: text !important;
-        -webkit-text-fill-color: transparent !important;
+        background: none !important;
+        -webkit-background-clip: initial !important;
+        background-clip: initial !important;
+        -webkit-text-fill-color: initial !important;
       }
+      .tiranga-title span:nth-child(-n+3) { color: #d97706 !important; }
+      .tiranga-title span:nth-child(n+4):nth-child(-n+6) { color: #334155 !important; }
+      .tiranga-title span:nth-child(n+7) { color: #15803d !important; }
+      .badge {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      footer { page-break-after: avoid; }
     }
   </style>
 </head>
@@ -250,7 +264,7 @@
     </div>
 
     <section id="entriesTab" class="card">
-      <h3 style="margin:0 0 10px;">नई एंट्री जोड़ें</h3>
+      <h3 class="no-print" style="margin:0 0 10px;">नई एंट्री जोड़ें</h3>
       <form id="entryForm" class="form-grid">
         <select id="type" required>
           <option value="expense">खर्च (Expense)</option>
