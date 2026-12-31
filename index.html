@@ -3,646 +3,699 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hisab Kitab (Hisab-Kitab)</title>
+  <title>Hisab-Kitab — B&amp;S</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#070d19" />
+  <meta property="og:title" content="Hisab-Kitab — B&S" />
+  <meta property="og:description" content="Daily, Monthly aur Yearly budget, hold, partial udhar, EMI/Investment alerts aur report" />
+  <meta property="og:image" content="https://abhashbvc-alt.github.io/Budget-app/icon-512.png" />
   <style>
     :root {
-      --bg: #0b1220;
-      --card: #111827;
-      --card-2: #1e293b;
+      --bg: #070d19;
+      --card: #10192b;
+      --card-2: #18253d;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --border: #334155;
+      --border: #2b3c5c;
+      --gold: #fbbf24;
+      --gold-2: #f59e0b;
       --accent: #38bdf8;
-      --green: #22c55e;
-      --red: #ef4444;
+      --accent-dark: #062033;
+      --green: #10b981;
+      --red: #f43f5e;
       --amber: #f59e0b;
       --purple: #a78bfa;
+      --pink: #ec4899;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.10), transparent 36%),
+        var(--bg);
       color: var(--text);
       line-height: 1.5;
     }
-    .wrap { max-width: 1060px; margin: 0 auto; padding: 16px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 16px; }
     header {
       display: flex; flex-wrap: wrap; gap: 12px;
       justify-content: space-between; align-items: center;
-      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(16, 25, 43, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px; padding: 16px; margin-bottom: 14px;
     }
-    h1 { margin: 0; font-size: 1.45rem; }
-    .sub { color: var(--muted); font-size: 0.9rem; }
+    .brand-row { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--gold), var(--gold-2));
+      color: #111827; font-weight: 900; font-size: 1.05rem;
+      display: grid; place-items: center; letter-spacing: -0.5px;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.28);
+      flex-shrink: 0;
+    }
+    .bs-gold { color: var(--gold); font-weight: 800; }
+    .tiranga-title {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+    }
+    .tiranga-title span {
+      display: inline-block;
+      background: linear-gradient(180deg, #ff9933 0%, #ff9933 33%, #ffffff 33%, #ffffff 66%, #138808 66%, #138808 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .sub { color: var(--muted); font-size: 0.88rem; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button, select, input {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 0.92rem;
+      background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; font-size: 0.9rem;
     }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); color: #062033; border-color: var(--accent); }
-    button.danger { background: rgba(239, 68, 68, 0.16); border-color: var(--red); color: #fca5a5; }
-    button.ghost { background: transparent; }
-    .period-bar {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: var(--accent); color: var(--accent-dark); border: none; }
+    button.danger { background: rgba(244, 63, 94, 0.16); border-color: var(--red); color: #fda4af; }
+    button.wa, a.wa {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid var(--green);
+      color: #6ee7b7;
+      text-decoration: none;
+    }
+    @keyframes blinkAlert {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.45); }
+      50% { opacity: 0.5; box-shadow: 0 0 14px rgba(236, 72, 153, 0.28); }
+    }
+    .alerts { display: grid; gap: 8px; margin-bottom: 14px; }
+    .alert {
+      padding: 11px 14px; border-radius: 12px; font-size: 0.9rem;
+      border-left: 4px solid var(--pink);
+      background: rgba(236, 72, 153, 0.14);
+      color: #fbcfe8;
+      animation: blinkAlert 1.2s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .alert { animation: none; }
+    }
+    .period-bar, .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 10px 12px; margin-bottom: 14px;
+      border-radius: 16px; padding: 14px; margin-bottom: 14px;
     }
-    .period-btn.active { background: var(--accent); color: #062033; border-color: var(--accent); }
+    .period-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .period-btn.active, .tab.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
     .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 14px;
     }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-    }
-    .label { color: var(--muted); font-size: 0.84rem; }
-    .val { font-size: 1.3rem; font-weight: 700; margin-top: 4px; }
+    .kpi { border-top: 3px solid var(--accent); }
+    .kpi.inc { border-top-color: var(--green); }
+    .kpi.exp { border-top-color: var(--red); }
+    .kpi.hold { border-top-color: var(--amber); }
+    .kpi.loan { border-top-color: var(--purple); }
+    .label { color: var(--muted); font-size: 0.82rem; }
+    .val { font-size: 1.32rem; font-weight: 800; margin-top: 4px; }
     .green { color: var(--green); }
     .red { color: var(--red); }
     .amber { color: var(--amber); }
     .purple { color: var(--purple); }
+    .sky { color: var(--accent); }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .tab.active { background: var(--accent); color: #062033; border-color: var(--accent); }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 10px;
-    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
+    .split-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td {
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      font-size: 0.9rem;
-    }
-    th { color: var(--muted); font-weight: 600; }
-    .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 999px;
-      font-size: 0.78rem; font-weight: 600; background: var(--card-2);
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.88rem; }
+    th { color: var(--muted); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: var(--card-2); }
+    .chart-wrap { width: 100%; overflow-x: auto; }
+    canvas { width: 100%; max-width: 100%; height: 290px; display: block; background: #0b1322; border-radius: 12px; }
+    footer {
+      margin-top: 18px; padding: 14px; border-radius: 14px;
+      background: var(--card); border: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
     }
     .hidden { display: none !important; }
     .lock-backdrop {
-      position: fixed; inset: 0;
-      background: rgba(2, 6, 23, 0.92);
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px; z-index: 50;
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.94);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60;
     }
     .lock-box {
-      width: 100%; max-width: 360px;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 20px; text-align: center;
+      width: 100%; max-width: 360px; background: var(--card);
+      border: 1px solid var(--accent); border-radius: 16px; padding: 22px; text-align: center;
     }
-    .msg { margin-top: 8px; font-size: 0.88rem; color: var(--amber); }
+    .msg { margin-top: 8px; font-size: 0.88rem; color: var(--accent); }
     @media print {
       .no-print { display: none !important; }
       body { background: #fff; color: #000; }
-      .card, .period-bar { border-color: #ccc; background: #fff; }
+      .card, .period-bar, header, footer { background: #fff; color: #000; border-color: #ccc; }
+      .tiranga-title span { -webkit-text-fill-color: #000; background: none; }
     }
   </style>
 </head>
 <body>
   <div id="lockScreen" class="lock-backdrop hidden" aria-hidden="true">
     <div class="lock-box">
-      <h2 style="margin:0 0 6px;">Hisab Kitab Lock</h2>
-      <div class="sub" style="margin-bottom:12px;">4-ank ka PIN dalein</div>
+      <div class="brand-logo" style="margin:0 auto 10px;">B&amp;S</div>
+      <h2 class="tiranga-title" style="font-size:1.35rem;" aria-label="Hisab-Kitab">
+        <span>H</span><span>i</span><span>s</span><span>a</span><span>b</span><span>-</span><span>K</span><span>i</span><span>t</span><span>a</span><span>b</span>
+      </h2>
+      <div class="sub" style="margin:6px 0 12px;">4-अंक का PIN डालें</div>
       <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="width:100%;text-align:center;letter-spacing:6px;margin-bottom:10px;" />
-      <button id="unlockBtn" class="primary" style="width:100%;">Unlock Karein</button>
+      <button id="unlockBtn" class="primary" style="width:100%;">अनलॉक करें</button>
       <div id="lockMsg" class="msg"></div>
     </div>
   </div>
 
   <div class="wrap">
     <header>
-      <div>
-        <h1>Hisab-Kitab</h1>
-        <div class="sub">Daily, Monthly aur Yearly budget, hold, loan aur report</div>
+      <div class="brand-row">
+        <div class="brand-logo">B&amp;S</div>
+        <div>
+          <h1 class="tiranga-title" aria-label="Hisab-Kitab">
+            <span>H</span><span>i</span><span>s</span><span>a</span><span>b</span><span>-</span><span>K</span><span>i</span><span>t</span><span>a</span><span>b</span>
+          </h1>
+          <div class="sub">Developer: <span class="bs-gold">B&amp;S</span> • Daily / Monthly / Yearly Ledger</div>
+        </div>
       </div>
       <div class="row no-print">
-        <button id="printBtn">PDF / Print</button>
-        <button id="csvBtn">CSV Download</button>
+        <button id="waSummaryBtn" class="wa">WhatsApp Summary</button>
+        <button id="printBtn">PDF / प्रिंट</button>
+        <button id="csvBtn">CSV</button>
         <button id="demoBtn">Demo Data</button>
-        <button id="clearBtn" class="danger">Budget Data Saaf</button>
+        <button id="clearBtn" class="danger">Data साफ़</button>
       </div>
     </header>
 
+    <div id="alertsBox" class="alerts no-print"></div>
+
     <div class="period-bar no-print">
-      <button class="period-btn active" data-period="daily">Daily</button>
-      <button class="period-btn" data-period="monthly">Monthly</button>
+      <button class="period-btn" data-period="daily">Daily</button>
+      <button class="period-btn active" data-period="monthly">Monthly</button>
       <button class="period-btn" data-period="yearly">Yearly</button>
       <button class="period-btn" data-period="all">All Time</button>
-
-      <input id="dayPicker" type="date" />
-      <input id="monthPicker" type="month" class="hidden" />
+      <input id="dayPicker" type="date" class="hidden" />
+      <input id="monthPicker" type="month" />
       <select id="yearPicker" class="hidden"></select>
       <span id="periodLabel" class="sub" style="margin-left:auto;"></span>
     </div>
 
     <div class="grid">
-      <div class="card"><div class="label">Kul Aavak / Salary</div><div id="sumIncome" class="val green">₹0</div></div>
-      <div class="card"><div class="label">Kul Kharch</div><div id="sumExpense" class="val red">₹0</div></div>
-      <div class="card"><div class="label">Bachat / Shesh</div><div id="sumBalance" class="val">₹0</div></div>
-      <div class="card"><div class="label">Hold</div><div id="sumHold" class="val amber">₹0</div></div>
-      <div class="card"><div class="label">Udhar / Loan</div><div id="sumLoan" class="val purple">₹0</div></div>
+      <div class="card kpi inc"><div class="label">कुल आवक / Salary</div><div id="sumIncome" class="val green">₹0</div></div>
+      <div class="card kpi exp"><div class="label">कुल खर्च</div><div id="sumExpense" class="val red">₹0</div></div>
+      <div class="card kpi"><div class="label">बचत / शेष</div><div id="sumBalance" class="val sky">₹0</div></div>
+      <div class="card kpi hold"><div class="label">Hold</div><div id="sumHold" class="val amber">₹0</div></div>
+      <div class="card kpi loan"><div class="label">बकाया उधार (Net)</div><div id="sumLoanDue" class="val purple">₹0</div></div>
     </div>
 
     <div class="tabs no-print">
-      <button class="tab active" data-tab="entriesTab">Entries</button>
-      <button class="tab" data-tab="summaryTab">Breakdown (D / M / Y)</button>
+      <button class="tab active" data-tab="entriesTab">Entries &amp; Split</button>
+      <button class="tab" data-tab="udharTab">Partial Udhar</button>
+      <button class="tab" data-tab="emiTab">Loan EMI (3d Alert)</button>
+      <button class="tab" data-tab="invTab">Investment Alerts (2d)</button>
+      <button class="tab" data-tab="graphTab">Comparison Graph</button>
       <button class="tab" data-tab="backupTab">Backup &amp; Lock</button>
     </div>
 
     <section id="entriesTab" class="card">
-      <h3 style="margin:0 0 10px;">Nayi Entry Jodein</h3>
+      <h3 style="margin:0 0 10px;">नई एंट्री जोड़ें</h3>
       <form id="entryForm" class="form-grid">
         <select id="type" required>
-          <option value="expense">Kharch (Expense)</option>
-          <option value="income">Salary / Aavak (Income)</option>
-          <option value="saving">Bachat (Saving)</option>
+          <option value="expense">खर्च (Expense)</option>
+          <option value="income">सैलरी / आवक (Income)</option>
+          <option value="saving">बचत (Saving)</option>
           <option value="hold">Hold</option>
-          <option value="loan">Udhar / Loan</option>
         </select>
         <select id="category">
           <option value="General">General</option>
           <option value="Rashan">Rashan</option>
           <option value="Petrol">Petrol</option>
-          <option value="Bijli / Bill">Bijli / Bill</option>
-          <option value="SIP / Bachat">SIP / Bachat</option>
+          <option value="PPF">PPF</option>
+          <option value="Emergency">Emergency</option>
+          <option value="Investment">Investment</option>
           <option value="Family">Family</option>
-          <option value="Work">Work</option>
         </select>
-        <input id="amount" type="number" step="0.01" min="0.01" placeholder="Rashi (₹)" required />
+        <input id="amount" type="number" step="0.01" min="0.01" placeholder="राशि (₹)" required />
         <input id="date" type="date" required />
-        <input id="note" type="text" placeholder="Vivran (jaise: rashan, petrol, udhar)" />
-        <button type="submit" class="primary">Save Karein</button>
+        <input id="note" type="text" placeholder="विवरण" />
+        <button type="submit" class="primary">Save</button>
       </form>
+
+      <div class="split-box" style="margin-top:14px;">
+        <div class="row" style="justify-content:space-between;">
+          <strong>Ideal Saving Distribution (सुझाव)</strong>
+          <span id="salaryBaseText" class="sub"></span>
+        </div>
+        <div class="split-grid">
+          <div class="split-box">
+            <div class="label">PPF (20% सुझाव)</div>
+            <div id="splitPPF" class="val sky">₹0</div>
+          </div>
+          <div class="split-box">
+            <div class="label">Emergency Fund (15% सुझाव)</div>
+            <div id="splitEmerg" class="val green">₹0</div>
+          </div>
+          <div class="split-box">
+            <div class="label">Investment / MF (15% सुझाव)</div>
+            <div id="splitInv" class="val purple">₹0</div>
+          </div>
+        </div>
+      </div>
 
       <div style="overflow-x:auto;">
         <table>
-          <thead>
-            <tr>
-              <th>Tarikh</th>
-              <th>Prakar</th>
-              <th>Category</th>
-              <th>Vivran</th>
-              <th>Rashi</th>
-              <th class="no-print">Hataein</th>
-            </tr>
-          </thead>
+          <thead><tr><th>तारीख</th><th>प्रकार</th><th>Category</th><th>विवरण</th><th>राशि</th><th class="no-print">हटाएँ</th></tr></thead>
           <tbody id="entryTableBody"></tbody>
         </table>
       </div>
     </section>
 
-    <section id="summaryTab" class="card hidden">
-      <h3 style="margin:0 0 8px;">Period-wise Breakdown</h3>
-      <div class="sub" id="breakdownHint" style="margin-bottom:10px;"></div>
+    <section id="udharTab" class="card hidden">
+      <h3 style="margin:0 0 10px;">Partial Udhar (लेना / देना — किस्त में चुकता हिसाब)</h3>
+      <form id="udharForm" class="form-grid">
+        <input id="uPerson" type="text" placeholder="नाम / व्यक्ति" required />
+        <select id="uSide"><option value="lena">लेना है (Receivable)</option><option value="dena">देना है (Payable)</option></select>
+        <input id="uTotal" type="number" step="0.01" min="0.01" placeholder="कुल राशि (₹)" required />
+        <input id="uDue" type="date" required />
+        <input id="uNote" type="text" placeholder="विवरण" />
+        <button type="submit" class="primary">Add Udhar</button>
+      </form>
       <div style="overflow-x:auto;">
         <table>
-          <thead>
-            <tr>
-              <th>Period</th>
-              <th>Aavak</th>
-              <th>Kharch</th>
-              <th>Bachat</th>
-              <th>Hold</th>
-              <th>Loan</th>
-              <th>Net Shesh</th>
-            </tr>
-          </thead>
-          <tbody id="breakdownBody"></tbody>
+          <thead><tr><th>व्यक्ति</th><th>प्रकार</th><th>कुल</th><th>Paid</th><th>बाकी</th><th>Due Date</th><th class="no-print">Actions</th></tr></thead>
+          <tbody id="udharBody"></tbody>
         </table>
       </div>
     </section>
 
+    <section id="emiTab" class="card hidden">
+      <h3 style="margin:0 0 10px;">Loan EMI Tracker (3 दिन पहले Alert)</h3>
+      <form id="emiForm" class="form-grid">
+        <input id="emiName" type="text" placeholder="Loan नाम (Home / Car / Personal)" required />
+        <input id="emiAmt" type="number" step="0.01" min="0.01" placeholder="EMI राशि (₹)" required />
+        <input id="emiDay" type="number" min="1" max="31" placeholder="हर महीने की तारीख (1-31)" required />
+        <input id="emiStart" type="month" required />
+        <button type="submit" class="primary">Add EMI</button>
+      </form>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Loan</th><th>EMI</th><th>Day</th><th>Start</th><th>Status</th><th class="no-print">Delete</th></tr></thead>
+          <tbody id="emiBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="invTab" class="card hidden">
+      <h3 style="margin:0 0 10px;">Investment Reminders (2 दिन पहले Alert)</h3>
+      <form id="invForm" class="form-grid">
+        <input id="invName" type="text" placeholder="Investment (जैसे: Mutual Fund, PPF)" required />
+        <input id="invAmt" type="number" step="0.01" min="0.01" placeholder="राशि (₹)" required />
+        <input id="invDay" type="number" min="1" max="31" placeholder="हर महीने की तारीख (1-31)" required />
+        <button type="submit" class="primary">Add Reminder</button>
+      </form>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Investment</th><th>राशि</th><th>Day</th><th>Status</th><th class="no-print">Delete</th></tr></thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="graphTab" class="card hidden">
+      <h3 style="margin:0 0 8px;">Income vs Saving vs Expenditure Comparison</h3>
+      <div class="row no-print" style="margin-bottom:10px;">
+        <button id="gMonthlyBtn" class="primary">Monthly Graph</button>
+        <button id="gYearlyBtn">Yearly Graph</button>
+      </div>
+      <div class="chart-wrap"><canvas id="compCanvas" width="980" height="290"></canvas></div>
+    </section>
+
     <section id="backupTab" class="card hidden">
-      <h3 style="margin:0 0 10px;">JSON Backup aur Restore</h3>
-      <div class="row no-print" style="margin-bottom:16px;">
-        <button id="exportJsonBtn" class="primary">JSON Backup Download</button>
-        <label style="border:1px solid var(--border);padding:9px 12px;border-radius:10px;cursor:pointer;background:var(--card-2);font-weight:600;">
-          JSON Restore Chunein
-          <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+      <h3 style="margin:0 0 10px;">JSON Backup / Restore &amp; PIN Lock</h3>
+      <div class="row no-print" style="margin-bottom:14px;">
+        <button id="exportJsonBtn" class="primary">JSON Backup</button>
+        <label style="border:1px solid var(--border);padding:9px 12px;border-radius:10px;cursor:pointer;background:var(--card-2);font-weight:700;">
+          JSON Restore <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
         </label>
       </div>
-
-      <h3 style="margin:0 0 8px;">App PIN Lock (Optional)</h3>
-      <div class="sub" style="margin-bottom:10px;">
-        Sthiti: <strong id="pinStatus">Band (Koi PIN set nahi)</strong>
-      </div>
       <div class="row no-print">
-        <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Naya 4-ank PIN" style="width:160px;" />
-        <button id="savePinBtn" class="primary">PIN Save Karein</button>
-        <button id="removePinBtn" class="danger">PIN Hataein</button>
+        <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="नया 4-अंक PIN" style="width:160px;" />
+        <button id="savePinBtn" class="primary">PIN Save</button>
+        <button id="removePinBtn" class="danger">PIN हटाएँ</button>
       </div>
       <div id="backupMsg" class="msg"></div>
     </section>
+
+    <footer>
+      <div class="brand-row">
+        <div class="brand-logo" style="width:34px;height:34px;font-size:0.8rem;">B&amp;S</div>
+        <div class="sub">Developed by <span class="bs-gold">B&amp;S</span> • Local Browser Storage</div>
+      </div>
+    </footer>
   </div>
 
   <script>
-    const KEYS = {
-      entries: 'hisab_kitab_entries_v1',
-      pin: 'hisab_kitab_pin_v1'
+    const K = {
+      entries: 'hk_bs_entries_v1',
+      udhar: 'hk_bs_udhar_v1',
+      emis: 'hk_bs_emis_v1',
+      invs: 'hk_bs_invs_v1',
+      pin: 'hk_bs_pin_v1'
     };
+    const TYPE_LBL = { income: 'सैलरी/आवक', expense: 'खर्च', saving: 'बचत', hold: 'Hold' };
+    const load = (k) => { try { const d = JSON.parse(localStorage.getItem(k)); return Array.isArray(d) ? d : []; } catch { return []; } };
+    const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-    const TYPE_LABELS = {
-      income: 'Salary / Aavak',
-      expense: 'Kharch',
-      saving: 'Bachat',
-      hold: 'Hold',
-      loan: 'Udhar / Loan'
-    };
+    let entries = load(K.entries);
+    let udharList = load(K.udhar);
+    let emis = load(K.emis);
+    let invs = load(K.invs);
+    let period = 'monthly';
+    let graphMode = 'monthly';
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let selDay = todayStr, selMonth = todayStr.slice(0, 7), selYear = todayStr.slice(0, 4);
 
-    let entries = loadEntries();
-    let periodMode = 'monthly';
-    let selectedDay = new Date().toISOString().slice(0, 10);
-    let selectedMonth = selectedDay.slice(0, 7);
-    let selectedYear = selectedDay.slice(0, 4);
+    const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2, 6);
 
-    function loadEntries() {
-      try {
-        const raw = localStorage.getItem(KEYS.entries);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
+    function daysUntilMonthlyDay(dayNum) {
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth();
+      const last = new Date(y, m + 1, 0).getDate();
+      const targetDay = Math.min(Math.max(Number(dayNum) || 1, 1), last);
+      const startToday = new Date(y, m, now.getDate());
+      let target = new Date(y, m, targetDay);
+      if (target < startToday) {
+        const nextLast = new Date(y, m + 2, 0).getDate();
+        target = new Date(y, m + 1, Math.min(targetDay, nextLast));
       }
+      return Math.round((target - startToday) / 86400000);
     }
 
-    function saveEntries() {
-      localStorage.setItem(KEYS.entries, JSON.stringify(entries));
-    }
-
-    function getValidPin() {
-      const raw = (localStorage.getItem(KEYS.pin) || '').trim();
-      return /^\d{4}$/.test(raw) ? raw : '';
-    }
-
-    function initLockScreen() {
-      const lockEl = document.getElementById('lockScreen');
-      const pin = getValidPin();
-      if (pin) {
-        lockEl.classList.remove('hidden');
-        lockEl.setAttribute('aria-hidden', 'false');
-      } else {
-        localStorage.removeItem(KEYS.pin);
-        lockEl.classList.add('hidden');
-        lockEl.setAttribute('aria-hidden', 'true');
-      }
-      updatePinStatus();
-    }
-
-    function updatePinStatus() {
-      const pin = getValidPin();
-      document.getElementById('pinStatus').textContent = pin
-        ? 'Chalu (4-ank PIN set hai)'
-        : 'Band (Koi PIN set nahi)';
-    }
-
-    function formatINR(n) {
-      return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function populateYears() {
-      const years = new Set([selectedYear, String(new Date().getFullYear())]);
-      for (const e of entries) {
-        if (e.date && /^\d{4}/.test(e.date)) years.add(e.date.slice(0, 4));
-      }
-      const sorted = [...years].sort().reverse();
-      const sel = document.getElementById('yearPicker');
-      sel.innerHTML = sorted.map(y => `<option value="${y}">${y}</option>`).join('');
-      if (!sorted.includes(selectedYear)) selectedYear = sorted[0];
-      sel.value = selectedYear;
-    }
-
-    function syncPeriodControls() {
-      document.querySelectorAll('.period-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.period === periodMode);
+    function renderAlerts() {
+      const box = document.getElementById('alertsBox');
+      const items = [];
+      emis.forEach(e => {
+        const d = daysUntilMonthlyDay(e.day);
+        if (d <= 3) items.push(`<div class="alert"><strong>Loan EMI Alert (${d === 0 ? 'आज' : d + ' दिन में'}):</strong> ${esc(e.name)} — ${inr(e.amount)} (Day ${e.day})</div>`);
       });
-      document.getElementById('dayPicker').classList.toggle('hidden', periodMode !== 'daily');
-      document.getElementById('monthPicker').classList.toggle('hidden', periodMode !== 'monthly');
-      document.getElementById('yearPicker').classList.toggle('hidden', periodMode !== 'yearly');
-
-      const labels = {
-        daily: `Din: ${selectedDay}`,
-        monthly: `Mahina: ${selectedMonth}`,
-        yearly: `Saal: ${selectedYear}`,
-        all: 'Sabhi entries'
-      };
-      document.getElementById('periodLabel').textContent = labels[periodMode] || '';
-    }
-
-    function filterByPeriod(list) {
-      if (periodMode === 'daily') return list.filter(e => e.date === selectedDay);
-      if (periodMode === 'monthly') return list.filter(e => (e.date || '').startsWith(selectedMonth));
-      if (periodMode === 'yearly') return list.filter(e => (e.date || '').startsWith(selectedYear));
-      return list;
-    }
-
-    function periodKeyForEntry(dateStr) {
-      if (!dateStr) return 'Unknown';
-      if (periodMode === 'daily') return dateStr;
-      if (periodMode === 'yearly') return dateStr.slice(0, 4);
-      return dateStr.slice(0, 7);
-    }
-
-    function renderBreakdown() {
-      const hints = {
-        daily: 'Har din ka total (selected day ke entries ke hisab se)',
-        monthly: 'Har mahine (YYYY-MM) ka total',
-        yearly: 'Har saal (YYYY) ka total',
-        all: 'Har mahine (YYYY-MM) ka total'
-      };
-      document.getElementById('breakdownHint').textContent = hints[periodMode] || '';
-
-      const source = periodMode === 'yearly' || periodMode === 'all'
-        ? entries
-        : entries.filter(e => (e.date || '').startsWith(selectedYear));
-
-      const map = new Map();
-      for (const e of source) {
-        const key = periodMode === 'yearly' ? (e.date || '').slice(0, 4) : (e.date || '').slice(0, 7);
-        if (!key) continue;
-        if (!map.has(key)) {
-          map.set(key, { period: key, income: 0, expense: 0, saving: 0, hold: 0, loan: 0 });
+      invs.forEach(i => {
+        const d = daysUntilMonthlyDay(i.day);
+        if (d <= 2) items.push(`<div class="alert"><strong>Investment Alert (${d === 0 ? 'आज' : d + ' दिन में'}):</strong> ${esc(i.name)} — ${inr(i.amount)} (Day ${i.day})</div>`);
+      });
+      udharList.forEach(u => {
+        const rem = Math.max(0, Number(u.total) - Number(u.paid || 0));
+        if (rem > 0 && u.due <= todayStr) {
+          items.push(`<div class="alert"><strong>Udhar Due:</strong> ${esc(u.person)} (${u.side === 'lena' ? 'लेना' : 'देना'}) — बाकी ${inr(rem)} (Due: ${esc(u.due)})</div>`);
         }
-        const row = map.get(key);
-        const amt = Number(e.amount) || 0;
-        if (e.type === 'income') row.income += amt;
-        else if (e.type === 'expense') row.expense += amt;
-        else if (e.type === 'saving') row.saving += amt;
-        else if (e.type === 'hold') row.hold += amt;
-        else if (e.type === 'loan') row.loan += amt;
-      }
+      });
+      box.innerHTML = items.join('');
+    }
 
-      const rows = [...map.values()].sort((a, b) => b.period.localeCompare(a.period));
-      const tbody = document.getElementById('breakdownBody');
-      if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="sub">Koi data nahi mila.</td></tr>';
-        return;
+    function filterEntries() {
+      if (period === 'daily') return entries.filter(e => e.date === selDay);
+      if (period === 'monthly') return entries.filter(e => (e.date || '').startsWith(selMonth));
+      if (period === 'yearly') return entries.filter(e => (e.date || '').startsWith(selYear));
+      return entries;
+    }
+
+    function renderGraph() {
+      const canvas = document.getElementById('compCanvas');
+      const ctx = canvas.getContext('2d');
+      const map = new Map();
+      entries.forEach(e => {
+        const key = graphMode === 'yearly' ? (e.date || '').slice(0, 4) : (e.date || '').slice(0, 7);
+        if (!key) return;
+        if (!map.has(key)) map.set(key, { inc: 0, sav: 0, exp: 0 });
+        const r = map.get(key);
+        const a = Number(e.amount) || 0;
+        if (e.type === 'income') r.inc += a;
+        if (e.type === 'saving') r.sav += a;
+        if (e.type === 'expense') r.exp += a;
+      });
+      const keys = [...map.keys()].sort().slice(-8);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!keys.length) {
+        ctx.fillStyle = '#94a3b8'; ctx.font = '16px system-ui';
+        ctx.fillText('Graph ke liye entries jodein.', 24, 50); return;
       }
-      tbody.innerHTML = rows.map(r => {
-        const net = r.income - r.expense - r.saving;
-        return `
-          <tr>
-            <td><strong>${escapeHtml(r.period)}</strong></td>
-            <td class="green">${formatINR(r.income)}</td>
-            <td class="red">${formatINR(r.expense)}</td>
-            <td>${formatINR(r.saving)}</td>
-            <td class="amber">${formatINR(r.hold)}</td>
-            <td class="purple">${formatINR(r.loan)}</td>
-            <td><strong>${formatINR(net)}</strong></td>
-          </tr>
-        `;
-      }).join('');
+      const maxVal = Math.max(1, ...keys.flatMap(k => [map.get(k).inc, map.get(k).sav, map.get(k).exp]));
+      const pad = 42, baseY = 240, hMax = 180;
+      const slotW = (canvas.width - pad * 2) / keys.length;
+
+      [['Income', '#10b981'], ['Saving', '#38bdf8'], ['Expense', '#f43f5e']].forEach(([lbl, col], idx) => {
+        ctx.fillStyle = col; ctx.fillRect(pad + idx * 110, 14, 14, 14);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '13px system-ui'; ctx.fillText(lbl, pad + idx * 110 + 20, 26);
+      });
+
+      keys.forEach((k, i) => {
+        const r = map.get(k);
+        const x0 = pad + i * slotW + slotW * 0.15;
+        const bw = Math.max(10, (slotW * 0.7) / 3);
+        const bars = [[r.inc, '#10b981'], [r.sav, '#38bdf8'], [r.exp, '#f43f5e']];
+        bars.forEach(([v, col], bi) => {
+          const bh = (v / maxVal) * hMax;
+          ctx.fillStyle = col;
+          ctx.fillRect(x0 + bi * (bw + 3), baseY - bh, bw, bh);
+        });
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '12px system-ui';
+        ctx.fillText(k, x0, baseY + 20);
+      });
     }
 
     function render() {
-      populateYears();
-      syncPeriodControls();
+      document.querySelectorAll('.period-btn').forEach(b => b.classList.toggle('active', b.dataset.period === period));
+      document.getElementById('dayPicker').classList.toggle('hidden', period !== 'daily');
+      document.getElementById('monthPicker').classList.toggle('hidden', period !== 'monthly');
+      document.getElementById('yearPicker').classList.toggle('hidden', period !== 'yearly');
+      document.getElementById('periodLabel').textContent =
+        period === 'daily' ? `Din: ${selDay}` : period === 'monthly' ? `Mahina: ${selMonth}` : period === 'yearly' ? `Saal: ${selYear}` : 'All Time';
 
-      const filtered = filterByPeriod(entries);
-      let income = 0, expense = 0, saving = 0, hold = 0, loan = 0;
-      for (const e of filtered) {
-        const amt = Number(e.amount) || 0;
-        if (e.type === 'income') income += amt;
-        else if (e.type === 'expense') expense += amt;
-        else if (e.type === 'saving') saving += amt;
-        else if (e.type === 'hold') hold += amt;
-        else if (e.type === 'loan') loan += amt;
-      }
+      const yrs = new Set([selYear, String(new Date().getFullYear())]);
+      entries.forEach(e => e.date && yrs.add(e.date.slice(0, 4)));
+      const ys = [...yrs].sort().reverse();
+      document.getElementById('yearPicker').innerHTML = ys.map(y => `<option value="${y}">${y}</option>`).join('');
+      document.getElementById('yearPicker').value = selYear;
 
-      document.getElementById('sumIncome').textContent = formatINR(income);
-      document.getElementById('sumExpense').textContent = formatINR(expense);
-      document.getElementById('sumBalance').textContent = formatINR(income - expense - saving);
-      document.getElementById('sumHold').textContent = formatINR(hold);
-      document.getElementById('sumLoan').textContent = formatINR(loan);
+      const list = filterEntries();
+      let inc = 0, exp = 0, sav = 0, hold = 0;
+      list.forEach(e => {
+        const a = Number(e.amount) || 0;
+        if (e.type === 'income') inc += a;
+        if (e.type === 'expense') exp += a;
+        if (e.type === 'saving') sav += a;
+        if (e.type === 'hold') hold += a;
+      });
 
-      const tbody = document.getElementById('entryTableBody');
-      if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="sub">Is period mein koi entry nahi hai.</td></tr>';
-      } else {
-        const sorted = [...filtered].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-        tbody.innerHTML = sorted.map(e => `
+      const netLoan = udharList.reduce((acc, u) => {
+        const rem = Math.max(0, Number(u.total) - Number(u.paid || 0));
+        return acc + (u.side === 'lena' ? rem : -rem);
+      }, 0);
+
+      document.getElementById('sumIncome').textContent = inr(inc);
+      document.getElementById('sumExpense').textContent = inr(exp);
+      document.getElementById('sumBalance').textContent = inr(inc - exp - sav);
+      document.getElementById('sumHold').textContent = inr(hold);
+      document.getElementById('sumLoanDue').textContent = (netLoan < 0 ? '-' : '') + inr(Math.abs(netLoan));
+
+      document.getElementById('salaryBaseText').textContent = inc ? `Base Salary: ${inr(inc)}` : 'Salary feed karein';
+      document.getElementById('splitPPF').textContent = inr(inc * 0.20);
+      document.getElementById('splitEmerg').textContent = inr(inc * 0.15);
+      document.getElementById('splitInv').textContent = inr(inc * 0.15);
+
+      document.getElementById('entryTableBody').innerHTML = list.length
+        ? [...list].sort((a, b) => b.date.localeCompare(a.date)).map(e => `
           <tr>
-            <td>${escapeHtml(e.date)}</td>
-            <td><span class="badge">${escapeHtml(TYPE_LABELS[e.type] || e.type)}</span></td>
-            <td>${escapeHtml(e.category || 'General')}</td>
-            <td>${escapeHtml(e.note || '-')}</td>
-            <td><strong>${formatINR(e.amount)}</strong></td>
-            <td class="no-print"><button class="danger" onclick="deleteEntry('${escapeHtml(e.id)}')">✕</button></td>
-          </tr>
-        `).join('');
-      }
+            <td>${esc(e.date)}</td><td><span class="badge">${esc(TYPE_LBL[e.type] || e.type)}</span></td>
+            <td>${esc(e.category)}</td><td>${esc(e.note || '-')}</td><td><strong>${inr(e.amount)}</strong></td>
+            <td class="no-print"><button class="danger" onclick="delEntry('${e.id}')">✕</button></td>
+          </tr>`).join('')
+        : '<tr><td colspan="6" class="sub">कोई एंट्री नहीं।</td></tr>';
 
-      renderBreakdown();
+      document.getElementById('udharBody').innerHTML = udharList.length
+        ? udharList.map(u => {
+          const rem = Math.max(0, Number(u.total) - Number(u.paid || 0));
+          const msg = encodeURIComponent(`Namaste ${u.person}, Hisab-Kitab reminder: ${u.side === 'lena' ? 'aapka baki' : 'mera baki'} ${inr(rem)} (Due: ${u.due}).`);
+          return `<tr>
+            <td>${esc(u.person)}</td><td>${u.side === 'lena' ? 'लेना' : 'देना'}</td>
+            <td>${inr(u.total)}</td><td>${inr(u.paid || 0)}</td><td class="amber"><strong>${inr(rem)}</strong></td>
+            <td>${esc(u.due)}</td>
+            <td class="no-print row">
+              ${rem > 0 ? `<button onclick="payPartial('${u.id}')">+Paid</button>` : '<span class="green">Cleared</span>'}
+              <a class="wa" style="padding:6px 9px;border-radius:8px;font-size:0.8rem;" target="_blank" href="https://wa.me/?text=${msg}">WA</a>
+              <button class="danger" onclick="delUdhar('${u.id}')">✕</button>
+            </td>
+          </tr>`;
+        }).join('')
+        : '<tr><td colspan="7" class="sub">कोई उधार रिकॉर्ड नहीं।</td></tr>';
+
+      document.getElementById('emiBody').innerHTML = emis.length
+        ? emis.map(e => {
+          const d = daysUntilMonthlyDay(e.day);
+          return `<tr>
+            <td>${esc(e.name)}</td><td><strong>${inr(e.amount)}</strong></td><td>${e.day}</td><td>${esc(e.start)}</td>
+            <td>${d <= 3 ? `<span class="sky">Alert (${d}d)</span>` : `${d}d left`}</td>
+            <td class="no-print"><button class="danger" onclick="delEmi('${e.id}')">✕</button></td>
+          </tr>`;
+        }).join('')
+        : '<tr><td colspan="6" class="sub">कोई EMI नहीं।</td></tr>';
+
+      document.getElementById('invBody').innerHTML = invs.length
+        ? invs.map(i => {
+          const d = daysUntilMonthlyDay(i.day);
+          return `<tr>
+            <td>${esc(i.name)}</td><td><strong>${inr(i.amount)}</strong></td><td>${i.day}</td>
+            <td>${d <= 2 ? `<span class="sky">Alert (${d}d)</span>` : `${d}d left`}</td>
+            <td class="no-print"><button class="danger" onclick="delInv('${i.id}')">✕</button></td>
+          </tr>`;
+        }).join('')
+        : '<tr><td colspan="5" class="sub">कोई Investment reminder नहीं।</td></tr>';
+
+      renderAlerts();
+      renderGraph();
     }
 
-    window.deleteEntry = function (id) {
-      entries = entries.filter(e => e.id !== id);
-      saveEntries();
-      render();
+    window.delEntry = (id) => { entries = entries.filter(x => x.id !== id); save(K.entries, entries); render(); };
+    window.delUdhar = (id) => { udharList = udharList.filter(x => x.id !== id); save(K.udhar, udharList); render(); };
+    window.delEmi = (id) => { emis = emis.filter(x => x.id !== id); save(K.emis, emis); render(); };
+    window.delInv = (id) => { invs = invs.filter(x => x.id !== id); save(K.invs, invs); render(); };
+    window.payPartial = (id) => {
+      const val = parseFloat(prompt('Kitni rashi paid hui (₹)?'));
+      if (Number.isNaN(val) || val <= 0) return;
+      udharList = udharList.map(u => u.id === id ? { ...u, paid: Math.min(Number(u.total), Number(u.paid || 0) + val) } : u);
+      save(K.udhar, udharList); render();
     };
 
-    document.querySelectorAll('.period-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        periodMode = btn.dataset.period;
-        render();
-      });
+    document.querySelectorAll('.period-btn').forEach(b => b.onclick = () => { period = b.dataset.period; render(); });
+    document.getElementById('dayPicker').onchange = (e) => { if (e.target.value) { selDay = e.target.value; selMonth = selDay.slice(0,7); selYear = selDay.slice(0,4); render(); } };
+    document.getElementById('monthPicker').onchange = (e) => { if (e.target.value) { selMonth = e.target.value; selYear = selMonth.slice(0,4); render(); } };
+    document.getElementById('yearPicker').onchange = (e) => { selYear = e.target.value; render(); };
+
+    document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      ['entriesTab','udharTab','emiTab','invTab','graphTab','backupTab'].forEach(id =>
+        document.getElementById(id).classList.toggle('hidden', id !== b.dataset.tab)
+      );
+      if (b.dataset.tab === 'graphTab') renderGraph();
     });
 
-    document.getElementById('dayPicker').addEventListener('change', (ev) => {
-      if (ev.target.value) {
-        selectedDay = ev.target.value;
-        selectedMonth = selectedDay.slice(0, 7);
-        selectedYear = selectedDay.slice(0, 4);
-        document.getElementById('monthPicker').value = selectedMonth;
-        render();
-      }
-    });
-
-    document.getElementById('monthPicker').addEventListener('change', (ev) => {
-      if (ev.target.value) {
-        selectedMonth = ev.target.value;
-        selectedYear = selectedMonth.slice(0, 4);
-        render();
-      }
-    });
-
-    document.getElementById('yearPicker').addEventListener('change', (ev) => {
-      selectedYear = ev.target.value;
-      render();
-    });
-
-    document.getElementById('entryForm').addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      const type = document.getElementById('type').value;
-      const category = document.getElementById('category').value;
-      const amount = parseFloat(document.getElementById('amount').value);
-      const date = document.getElementById('date').value;
-      const note = document.getElementById('note').value.trim();
-      if (!date || Number.isNaN(amount) || amount <= 0) return;
-
+    document.getElementById('entryForm').onsubmit = (e) => {
+      e.preventDefault();
       entries.push({
-        id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 7),
-        type, category, amount, date, note
+        id: uid(), type: type.value, category: category.value,
+        amount: parseFloat(amount.value), date: date.value, note: note.value.trim()
       });
-      saveEntries();
-      selectedDay = date;
-      selectedMonth = date.slice(0, 7);
-      selectedYear = date.slice(0, 4);
-      document.getElementById('dayPicker').value = selectedDay;
-      document.getElementById('monthPicker').value = selectedMonth;
-      document.getElementById('amount').value = '';
-      document.getElementById('note').value = '';
-      render();
-    });
+      save(K.entries, entries); amount.value = ''; note.value = ''; render();
+    };
 
-    document.querySelectorAll('.tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const target = btn.dataset.tab;
-        document.getElementById('entriesTab').classList.toggle('hidden', target !== 'entriesTab');
-        document.getElementById('summaryTab').classList.toggle('hidden', target !== 'summaryTab');
-        document.getElementById('backupTab').classList.toggle('hidden', target !== 'backupTab');
-      });
-    });
+    document.getElementById('udharForm').onsubmit = (e) => {
+      e.preventDefault();
+      udharList.push({ id: uid(), person: uPerson.value.trim(), side: uSide.value, total: parseFloat(uTotal.value), paid: 0, due: uDue.value, note: uNote.value.trim() });
+      save(K.udhar, udharList); e.target.reset(); render();
+    };
 
-    document.getElementById('demoBtn').addEventListener('click', () => {
-      const m = new Date().toISOString().slice(0, 7);
-      const y = String(Number(m.slice(0, 4)) - 1);
+    document.getElementById('emiForm').onsubmit = (e) => {
+      e.preventDefault();
+      emis.push({ id: uid(), name: emiName.value.trim(), amount: parseFloat(emiAmt.value), day: Number(emiDay.value), start: emiStart.value });
+      save(K.emis, emis); e.target.reset(); render();
+    };
+
+    document.getElementById('invForm').onsubmit = (e) => {
+      e.preventDefault();
+      invs.push({ id: uid(), name: invName.value.trim(), amount: parseFloat(invAmt.value), day: Number(invDay.value) });
+      save(K.invs, invs); e.target.reset(); render();
+    };
+
+    document.getElementById('gMonthlyBtn').onclick = () => { graphMode = 'monthly'; gMonthlyBtn.classList.add('primary'); gYearlyBtn.classList.remove('primary'); renderGraph(); };
+    document.getElementById('gYearlyBtn').onclick = () => { graphMode = 'yearly'; gYearlyBtn.classList.add('primary'); gMonthlyBtn.classList.remove('primary'); renderGraph(); };
+
+    document.getElementById('waSummaryBtn').onclick = () => {
+      const txt = `Hisab-Kitab (${document.getElementById('periodLabel').textContent}) - B&S\nIncome: ${sumIncome.textContent}\nExpense: ${sumExpense.textContent}\nSaving/Balance: ${sumBalance.textContent}\nHold: ${sumHold.textContent}\nNet Udhar: ${sumLoanDue.textContent}`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    };
+
+    document.getElementById('demoBtn').onclick = () => {
       entries = [
-        { id: 'd1', type: 'income', category: 'Work', amount: 55000, date: `${m}-01`, note: 'Masik salary' },
-        { id: 'd2', type: 'expense', category: 'Rashan', amount: 9500, date: `${m}-05`, note: 'Rashan aur sabzi' },
-        { id: 'd3', type: 'expense', category: 'Petrol', amount: 1200, date: `${m}-12`, note: 'Daily commute' },
-        { id: 'd4', type: 'saving', category: 'SIP / Bachat', amount: 10000, date: `${m}-07`, note: 'Gold SIP' },
-        { id: 'd5', type: 'hold', category: 'Work', amount: 4000, date: `${m}-10`, note: 'Asthayi hold' },
-        { id: 'd6', type: 'loan', category: 'Family', amount: 2500, date: `${m}-12`, note: 'Mitra ko udhar' },
-        { id: 'd7', type: 'income', category: 'Work', amount: 620000, date: `${y}-06-15`, note: 'Pichhle saal ki total salary' },
-        { id: 'd8', type: 'expense', category: 'Bijli / Bill', amount: 240000, date: `${y}-08-10`, note: 'Pichhle saal ka kharch' }
+        { id: uid(), type: 'income', category: 'General', amount: 55000, date: `${selMonth}-01`, note: 'Salary' },
+        { id: uid(), type: 'saving', category: 'PPF', amount: 11000, date: `${selMonth}-03`, note: 'PPF Deposit (20%)' },
+        { id: uid(), type: 'expense', category: 'Rashan', amount: 9500, date: `${selMonth}-05`, note: 'Monthly Grocery' },
+        { id: uid(), type: 'hold', category: 'Emergency', amount: 4000, date: `${selMonth}-10`, note: 'Bill Reserve' }
       ];
-      saveEntries();
-      periodMode = 'monthly';
-      render();
-    });
+      udharList = [
+        { id: uid(), person: 'Rahul', side: 'lena', total: 5000, paid: 2000, due: todayStr, note: 'Part paid' },
+        { id: uid(), person: 'Amit', side: 'dena', total: 1500, paid: 0, due: todayStr, note: 'Return pending' }
+      ];
+      emis = [{ id: uid(), name: 'Home Loan EMI', amount: 14500, day: Math.min(28, new Date().getDate() + 2), start: selMonth }];
+      invs = [{ id: uid(), name: 'Mutual Fund SIP', amount: 6000, day: Math.min(28, new Date().getDate() + 1) }];
+      save(K.entries, entries); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
+    };
 
-    document.getElementById('clearBtn').addEventListener('click', () => {
-      if (!confirm('Kya aap sara budget data saaf karna chahte hain?')) return;
-      entries = [];
-      saveEntries();
-      render();
-    });
+    document.getElementById('clearBtn').onclick = () => {
+      if (!confirm('सारा डेटा साफ़ करें?')) return;
+      entries = []; udharList = []; emis = []; invs = [];
+      save(K.entries, entries); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
+    };
 
-    document.getElementById('printBtn').addEventListener('click', () => window.print());
-
-    document.getElementById('csvBtn').addEventListener('click', () => {
-      const rows = [['Date', 'Type', 'Category', 'Note', 'Amount']];
-      for (const e of entries) {
-        rows.push([
-          e.date || '',
-          TYPE_LABELS[e.type] || e.type,
-          e.category || 'General',
-          `"${String(e.note || '').replace(/"/g, '""')}"`,
-          e.amount || 0
-        ]);
-      }
-      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
+    document.getElementById('printBtn').onclick = () => window.print();
+    document.getElementById('csvBtn').onclick = () => {
+      const rows = [['Date','Type','Category','Note','Amount'], ...entries.map(e => [e.date, e.type, e.category, `"${(e.note||'').replace(/"/g,'""')}"`, e.amount])];
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'hisab-kitab.csv';
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+      a.href = URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')], { type: 'text/csv' }));
+      a.download = 'hisab-kitab-bs.csv'; a.click();
+    };
 
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify({ entries, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
+    document.getElementById('exportJsonBtn').onclick = () => {
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'hisab-kitab-backup.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries, udharList, emis, invs }, null, 2)], { type: 'application/json' }));
+      a.download = 'hisab-kitab-bs-backup.json'; a.click();
+    };
 
-    document.getElementById('importJsonInput').addEventListener('change', async (ev) => {
-      const file = ev.target.files?.[0];
-      if (!file) return;
+    document.getElementById('importJsonInput').onchange = async (ev) => {
+      const f = ev.target.files?.[0]; if (!f) return;
       try {
-        const data = JSON.parse(await file.text());
-        if (!Array.isArray(data.entries)) throw new Error('Invalid');
-        entries = data.entries;
-        saveEntries();
-        render();
-        document.getElementById('backupMsg').textContent = 'Backup safaltapoorvak restore ho gaya.';
-      } catch {
-        document.getElementById('backupMsg').textContent = 'Amanya JSON file.';
-      }
+        const d = JSON.parse(await f.text());
+        entries = d.entries || []; udharList = d.udharList || []; emis = d.emis || []; invs = d.invs || [];
+        save(K.entries, entries); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs);
+        backupMsg.textContent = 'Restore हो गया।'; render();
+      } catch { backupMsg.textContent = 'गलत JSON फ़ाइल।'; }
       ev.target.value = '';
-    });
+    };
 
-    document.getElementById('savePinBtn').addEventListener('click', () => {
-      const pin = document.getElementById('newPinInput').value.trim();
-      if (!/^\d{4}$/.test(pin)) {
-        document.getElementById('backupMsg').textContent = 'Kripya theek 4 ankon ka PIN dalein.';
-        return;
-      }
-      localStorage.setItem(KEYS.pin, pin);
-      document.getElementById('newPinInput').value = '';
-      updatePinStatus();
-      document.getElementById('backupMsg').textContent = 'PIN save ho gaya.';
-    });
-
-    document.getElementById('removePinBtn').addEventListener('click', () => {
-      localStorage.removeItem(KEYS.pin);
-      updatePinStatus();
-      document.getElementById('backupMsg').textContent = 'PIN hata diya gaya.';
-    });
-
-    document.getElementById('unlockBtn').addEventListener('click', () => {
-      const entered = document.getElementById('pinInput').value.trim();
-      const saved = getValidPin();
-      if (!saved || entered === saved) {
-        document.getElementById('pinInput').value = '';
-        document.getElementById('lockMsg').textContent = '';
-        const lockEl = document.getElementById('lockScreen');
-        lockEl.classList.add('hidden');
-        lockEl.setAttribute('aria-hidden', 'true');
-      } else {
-        document.getElementById('lockMsg').textContent = 'Galat PIN.';
-      }
-    });
+    const getPin = () => (/^\d{4}$/.test((localStorage.getItem(K.pin) || '').trim()) ? localStorage.getItem(K.pin).trim() : '');
+    function initLock() {
+      const p = getPin();
+      lockScreen.classList.toggle('hidden', !p);
+      lockScreen.setAttribute('aria-hidden', String(!p));
+    }
+    savePinBtn.onclick = () => {
+      const p = newPinInput.value.trim();
+      if (!/^\d{4}$/.test(p)) { backupMsg.textContent = '4-अंक का PIN डालें।'; return; }
+      localStorage.setItem(K.pin, p); newPinInput.value = ''; backupMsg.textContent = 'PIN सेव हुआ।';
+    };
+    removePinBtn.onclick = () => { localStorage.removeItem(K.pin); backupMsg.textContent = 'PIN हटाया गया।'; };
+    unlockBtn.onclick = () => {
+      if (!getPin() || pinInput.value.trim() === getPin()) {
+        pinInput.value = ''; lockMsg.textContent = ''; lockScreen.classList.add('hidden'); lockScreen.setAttribute('aria-hidden', 'true');
+      } else lockMsg.textContent = 'गलत PIN।';
+    };
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
-    document.getElementById('date').value = selectedDay;
-    document.getElementById('dayPicker').value = selectedDay;
-    document.getElementById('monthPicker').value = selectedMonth;
-    initLockScreen();
-    render();
+    date.value = selDay; dayPicker.value = selDay; monthPicker.value = selMonth;
+    initLock(); render();
   </script>
 </body>
 </html>
