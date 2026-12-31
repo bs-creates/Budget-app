@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hisab Kitab — बजट और उधार</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --income: #22c55e;
+      --expense: #ef4444;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); line-height: 1.45; }
+    .container { max-width: 700px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    h1 { font-size: 1.4rem; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 0.84rem; margin-bottom: 12px; }
+
+    .alert-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid var(--warn);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 8px; text-align: center; }
+    .stat-label { font-size: 0.74rem; color: var(--muted); }
+    .stat-value { font-size: 1rem; font-weight: 700; margin-top: 3px; }
+    .mom-badge { font-size: 0.72rem; margin-top: 3px; color: var(--muted); }
+    .income-text { color: var(--income); }
+    .expense-text { color: var(--expense); }
+    .saving-text { color: var(--accent); }
+    .warn-text { color: var(--warn); }
+
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 10px 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.88rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .card h2 { font-size: 1rem; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    form { display: grid; gap: 10px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    input, select, button, textarea {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.9rem;
+    }
+    button.primary { background: var(--accent); color: #0f172a; font-weight: 700; border: none; cursor: pointer; }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); font-weight: 600; cursor: pointer; width: auto; padding: 8px 10px; font-size: 0.82rem; }
+    button.wa { background: #16a34a; color: #fff; border: none; font-weight: 700; padding: 6px 9px; width: auto; font-size: 0.76rem; cursor: pointer; border-radius: 7px; }
+    button.ok { background: #0284c7; color: #fff; border: none; font-weight: 700; padding: 6px 9px; width: auto; font-size: 0.76rem; cursor: pointer; border-radius: 7px; }
+    button.danger { background: transparent; color: var(--expense); border: 1px solid var(--expense); padding: 6px 8px; width: auto; font-size: 0.76rem; cursor: pointer; border-radius: 7px; }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .bar-row { margin-bottom: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; gap: 8px; }
+    .bar-track { background: #0f172a; height: 9px; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--income); border-radius: 99px; transition: width 0.2s; }
+    .bar-fill.warn { background: var(--warn); }
+    .bar-fill.over { background: var(--expense); }
+
+    .list { display: grid; gap: 8px; }
+    .item {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      padding: 10px; background: #0f172a; border-radius: 8px; border: 1px solid var(--border); gap: 8px;
+    }
+    .item.due { border-color: var(--warn); }
+    .title { font-weight: 600; font-size: 0.9rem; }
+    .meta { font-size: 0.75rem; color: var(--muted); }
+    .btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 12px 0; }
+    .hidden { display: none; }
+
+    .split-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .split-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 9px; text-align: center; }
+
+    .lock-screen {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.98);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 999;
+    }
+    .lock-card { width: 100%; max-width: 340px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; text-align: center; }
+
+    .print-header { display: none; }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      header, .subtitle, .tabs, .actions, .alert-banner, .lock-screen,
+      #viewBudget form, #viewUdhar, #viewSettings,
+      .btns button, .danger, .wa, .ok { display: none !important; }
+      .print-header { display: block; margin-bottom: 12px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; }
+      .print-header h1 { font-size: 1.4rem; color: #000; }
+      .card, .stat, .item, .split-box {
+        background: #fff !important; color: #000 !important;
+        border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid;
+      }
+      .bar-track { background: #e2e8f0 !important; }
+      .income-text { color: #15803d !important; }
+      .expense-text { color: #b91c1c !important; }
+      .saving-text { color: #0369a1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="lockScreen" class="lock-screen hidden">
+    <div class="lock-card">
+      <h2 style="margin:0 0 6px;">Hisab Kitab Lock</h2>
+      <p class="meta" style="margin:0 0 12px;">4-अंक का PIN डालें</p>
+      <form id="unlockForm">
+        <input type="password" id="unlockPin" inputmode="numeric" maxlength="4" placeholder="••••" required />
+        <button type="submit" class="primary">अनलॉक करें</button>
+      </form>
+      <div id="unlockMsg" class="meta expense-text" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="print-header">
+      <h1>Hisab Kitab — मासिक/वार्षिक रिपोर्ट</h1>
+      <div id="printMeta" style="font-size:0.85rem; color:#334155;"></div>
+    </div>
+
+    <header>
+      <div>
+        <h1>हिसाब-किताब</h1>
+        <div class="subtitle" style="margin:0;">सैलरी, खर्च, बचत, कटौती/होल्ड, उधार और PDF रिपोर्ट</div>
+      </div>
+      <div class="btns">
+        <button type="button" class="secondary" onclick="printReport()">📄 PDF / प्रिंट</button>
+        <button type="button" class="secondary" onclick="copySummary()">📋 समरी</button>
+      </div>
+    </header>
+
+    <div class="alert-banner" id="dueBanner"></div>
+
+    <div class="card">
+      <div class="row-3">
+        <select id="periodMode" onchange="renderAll()">
+          <option value="month">मासिक (Monthly)</option>
+          <option value="year">वार्षिक (Yearly)</option>
+          <option value="all">सभी (All Time)</option>
+        </select>
+        <input type="month" id="monthPicker" onchange="renderAll()" />
+        <input type="number" id="yearPicker" min="2020" max="2099" onchange="renderAll()" />
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="stat">
+        <div class="stat-label">कुल आय / सैलरी</div>
+        <div class="stat-value income-text" id="sumIncome">₹0</div>
+        <div class="mom-badge" id="momIncome">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">कुल खर्च</div>
+        <div class="stat-value expense-text" id="sumExpense">₹0</div>
+        <div class="mom-badge" id="momExpense">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">कुल बचत</div>
+        <div class="stat-value saving-text" id="sumSaving">₹0</div>
+        <div class="mom-badge" id="saveRate">बचत दर: 0%</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>बचत लक्ष्य स्प्लिट (सुझाव)</h2>
+      <div class="split-grid">
+        <div class="split-box">
+          <div class="meta">PPF / दीर्घकालिक (40%)</div>
+          <div class="title saving-text" id="splitPpf">₹0</div>
+        </div>
+        <div class="split-box">
+          <div class="meta">गोल्ड SIP (30%)</div>
+          <div class="title warn-text" id="splitGold">₹0</div>
+        </div>
+        <div class="split-box">
+          <div class="meta">इमरजेंसी फ़ंड (30%)</div>
+          <div class="title income-text" id="splitEmg">₹0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBudget" onclick="switchTab('budget')">बजट & खर्च</button>
+      <button class="tab-btn" id="tabUdhar" onclick="switchTab('udhar')">उधार / हिसाब</button>
+      <button class="tab-btn" id="tabSettings" onclick="switchTab('settings')">बैकअप & लॉक</button>
+    </div>
+
+    <div id="viewBudget">
+      <div class="card">
+        <h2>नई एंट्री जोड़ें</h2>
+        <form id="txForm">
+          <div class="row">
+            <select id="txType" required>
+              <option value="expense">खर्च (Expense)</option>
+              <option value="income">सैलरी / आय (Income)</option>
+              <option value="hold">कटौती / होल्ड (Pending)</option>
+            </select>
+            <input type="number" id="txAmount" placeholder="राशि (₹)" min="1" step="0.01" required />
+          </div>
+          <div class="row">
+            <select id="txCategory" required></select>
+            <input type="date" id="txDate" required />
+          </div>
+          <input type="text" id="txNote" placeholder="विवरण (जैसे: राशन, पेट्रोल, ओवरटाइम होल्ड)" />
+          <button type="submit" class="primary">सेव करें</button>
+        </form>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="secondary" onclick="exportCSV()">CSV डाउनलोड</button>
+        <button type="button" class="secondary" onclick="loadDemoData()">✨ डेमो डेटा</button>
+        <button type="button" class="secondary" onclick="clearTxData()">बजट डेटा साफ़</button>
+      </div>
+
+      <div class="card">
+        <h2>कैटेगरी बजट लिमिट व खर्च</h2>
+        <div id="categoryChart"><div class="empty">अभी कोई खर्च दर्ज नहीं है।</div></div>
+      </div>
+
+      <div class="card">
+        <h2>कटौती / होल्ड (Pending Recovery)</h2>
+        <div class="list" id="holdList"><div class="empty">कोई पेंडिंग कटौती नहीं है।</div></div>
+      </div>
+
+      <div class="card">
+        <h2>लेन-देन का रिकॉर्ड</h2>
+        <div class="row" style="margin-bottom:8px;">
+          <input type="text" id="txSearch" placeholder="कैटेगरी या नोट से खोजें..." oninput="renderAll()" />
+          <select id="txFilterType" onchange="renderAll()">
+            <option value="all">सभी एंट्री</option>
+            <option value="income">सिर्फ़ आय</option>
+            <option value="expense">सिर्फ़ खर्च</option>
+            <option value="hold">सिर्फ़ होल्ड</option>
+          </select>
+        </div>
+        <div class="list" id="txList"><div class="empty">कोई रिकॉर्ड नहीं मिला।</div></div>
+      </div>
+    </div>
+
+    <div id="viewUdhar" class="hidden">
+      <div class="summary" style="grid-template-columns:1fr 1fr;">
+        <div class="stat">
+          <div class="stat-label">उधार लेना है (Pending)</div>
+          <div class="stat-value income-text" id="sumGiven">₹0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">उधार देना है (Pending)</div>
+          <div class="stat-value expense-text" id="sumTaken">₹0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>उधार एंट्री जोड़ें</h2>
+        <form id="udharForm">
+          <div class="row">
+            <select id="udharDirection" required>
+              <option value="given">मैंने दिया (लेना है)</option>
+              <option value="taken">मैंने लिया (देना है)</option>
+            </select>
+            <input type="number" id="udharAmount" placeholder="राशि (₹)" min="1" step="0.01" required />
+          </div>
+          <div class="row">
+            <input type="text" id="udharPerson" placeholder="नाम" required />
+            <input type="tel" id="udharPhone" placeholder="WhatsApp नंबर (e.g. 9876543210)" />
+          </div>
+          <div class="row">
+            <input type="date" id="udharDueDate" />
+            <input type="text" id="udharNote" placeholder="नोट / कारण (optional)" />
+          </div>
+          <button type="submit" class="primary">उधार सेव करें</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Pending उधार <input type="text" id="udharSearch" placeholder="नाम खोजें..." oninput="renderAll()" style="width:170px; padding:6px 8px; font-size:0.8rem;" /></h2>
+        <div class="list" id="udharList"><div class="empty">कोई pending उधार नहीं है।</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Settled / क्लियर हिसाब</h2>
+        <div class="list" id="settledList"><div class="empty">अभी कोई एंट्री क्लियर नहीं हुई।</div></div>
+      </div>
+    </div>
+
+    <div id="viewSettings" class="hidden">
+      <div class="card">
+        <h2>कैटेगरी मासिक बजट लिमिट (₹)</h2>
+        <div id="budgetLimitsForm" class="row" style="margin-bottom:10px;"></div>
+        <button type="button" class="primary" onclick="saveBudgetLimits()">लिमिट सेव करें</button>
+      </div>
+
+      <div class="card">
+        <h2>JSON पूरा बैकअप और रिस्टोर</h2>
+        <div class="actions">
+          <button type="button" class="primary" style="width:auto;" onclick="exportJSON()">JSON बैकअप डाउनलोड</button>
+          <label class="secondary" style="cursor:pointer; display:inline-flex; align-items:center;">
+            JSON रिस्टोर करें
+            <input type="file" accept=".json,application/json" onchange="importJSON(event)" style="display:none;" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4-अंक PIN App Lock (लोकल प्राइवेसी)</h2>
+        <div class="row">
+          <input type="password" id="pinInput" inputmode="numeric" maxlength="4" placeholder="नया 4-अंक PIN" />
+          <button type="button" class="primary" onclick="setPin()">PIN सेव / चालू करें</button>
+        </div>
+        <div class="actions" style="margin-top:8px; margin-bottom:0;">
+          <button type="button" class="secondary" onclick="lockNow()">अभी लॉक करें</button>
+          <button type="button" class="danger" onclick="removePin()">PIN हटाएँ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEYS = {
+      tx: 'hisab_kitab_tx_v1',
+      udhar: 'hisab_kitab_udhar_v1',
+      limits: 'hisab_kitab_limits_v1',
+      pin: 'hisab_kitab_pin_v1'
+    };
+
+    const EXPENSE_CATS = ['राशन व खाना', 'यात्रा / पेट्रोल', 'बिल व रिचार्ज', 'घर का किराया', 'शॉपिंग', 'स्वास्थ्य', 'अन्य खर्च'];
+    const INCOME_CATS = ['सैलरी', 'ओवरटाइम / भत्ता', 'बोनस', 'अन्य आय'];
+    const HOLD_CATS = ['सैलरी कटौती', 'भत्ता होल्ड', 'अन्य पेंडिंग'];
+
+    const txType = document.getElementById('txType');
+    const txCategory = document.getElementById('txCategory');
+    const txDate = document.getElementById('txDate');
+    const monthPicker = document.getElementById('monthPicker');
+    const yearPicker = document.getElementById('yearPicker');
+
+    const now = new Date();
+    txDate.value = now.toISOString().split('T')[0];
+    monthPicker.value = now.toISOString().slice(0, 7);
+    yearPicker.value = now.getFullYear();
+
+    function syncCategories() {
+      const list = txType.value === 'income' ? INCOME_CATS : txType.value === 'hold' ? HOLD_CATS : EXPENSE_CATS;
+      txCategory.innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+    txType.addEventListener('change', syncCategories);
+    syncCategories();
+
+    function load(key, fallback = []) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+    }
+    function save(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+    function formatINR(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
+    function cleanPhone(phone) {
+      const digits = (phone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      return digits.length === 10 ? '91' + digits : digits;
+    }
+
+    function renderLimitsForm() {
+      const limits = load(KEYS.limits, {});
+      document.getElementById('budgetLimitsForm').innerHTML = EXPENSE_CATS.map(cat => `
+        <div>
+          <label class="meta">${cat}</label>
+          <input type="number" data-limit-cat="${cat}" value="${limits[cat] || ''}" placeholder="लिमिट (₹)" min="0" />
+        </div>
+      `).join('');
+    }
+
+    window.saveBudgetLimits = function() {
+      const limits = {};
+      document.querySelectorAll('[data-limit-cat]').forEach(el => {
+        const val = parseFloat(el.value);
+        if (val > 0) limits[el.dataset.limitCat] = val;
+      });
+      save(KEYS.limits, limits);
+      alert('कैटेगरी लिमिट सेव हो गई।');
+      renderAll();
+    };
+
+    window.switchTab = function(tab) {
+      ['budget', 'udhar', 'settings'].forEach(t => {
+        document.getElementById('view' + t[0].toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      });
+    };
+
+    function filterByPeriod(list) {
+      const mode = document.getElementById('periodMode').value;
+      if (mode === 'all') return list;
+      if (mode === 'year') {
+        const y = String(yearPicker.value || '');
+        return list.filter(x => x.date.startsWith(y + '-'));
+      }
+      const m = monthPicker.value || '';
+      return list.filter(x => x.date.startsWith(m));
+    }
+
+    function prevMonthKey(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, m - 2, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function momText(curr, prev, label) {
+      if (!prev) return `${label}: नया डेटा`;
+      const pct = Math.round(((curr - prev) / prev) * 100);
+      return `${label}: ${pct >= 0 ? '+' : ''}${pct}%`;
+    }
+
+    function renderAll() {
+      const allTx = load(KEYS.tx, []);
+      const udhars = load(KEYS.udhar, []);
+      const limits = load(KEYS.limits, {});
+      const today = new Date().toISOString().split('T')[0];
+      const mode = document.getElementById('periodMode').value;
+
+      const scopedTx = filterByPeriod(allTx);
+      const income = scopedTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = scopedTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const saving = income - expense;
+
+      document.getElementById('sumIncome').textContent = formatINR(income);
+      document.getElementById('sumExpense').textContent = formatINR(expense);
+      document.getElementById('sumSaving').textContent = formatINR(saving);
+      document.getElementById('saveRate').textContent = `बचत दर: ${income ? Math.round((saving / income) * 100) : 0}%`;
+
+      const prevKey = prevMonthKey(monthPicker.value || now.toISOString().slice(0, 7));
+      const
