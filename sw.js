@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hisab-kitab-v3';
+const CACHE_NAME = 'hisab-kitab-v5';
 const ASSETS = [
   './',
   './index.html',
