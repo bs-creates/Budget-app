@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#070d19" />
   <meta property="og:title" content="Hisab-Kitab — B&amp;S" />
-  <meta property="og:description" content="Daily, Monthly aur Yearly budget, hold, partial udhar, EMI/Investment alerts, Shopping List aur report" />
+  <meta property="og:description" content="Daily, Monthly aur Yearly budget, hold, partial udhar, EMI/Investment alerts, Shopping List aur Two-Way Bill Link" />
   <meta property="og:image" content="https://bs-creates.github.io/Budget-app/icon-512.png" />
   <style>
     :root {
@@ -142,7 +142,8 @@
     th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.88rem; }
     th { color: var(--muted); }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: var(--card-2); }
-    .done-row { opacity: 0.6; text-decoration: line-through; }
+    .done-row { opacity: 0.65; }
+    .done-row td:nth-child(3) { text-decoration: line-through; }
     .chart-wrap { width: 100%; overflow-x: auto; }
     canvas { width: 100%; max-width: 100%; height: 290px; display: block; background: #0b1322; border-radius: 12px; }
     footer {
@@ -151,17 +152,21 @@
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
     }
     .hidden { display: none !important; }
-    .lock-backdrop {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.94);
+    .lock-backdrop, .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.92);
       display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60;
     }
-    .lock-box {
-      width: 100%; max-width: 360px; background: var(--card);
-      border: 1px solid var(--accent); border-radius: 16px; padding: 22px; text-align: center;
+    .lock-box, .modal-box {
+      width: 100%; max-width: 440px; background: var(--card);
+      border: 1px solid var(--accent); border-radius: 16px; padding: 20px;
+      max-height: 90vh; overflow-y: auto;
     }
+    .lock-box { max-width: 360px; text-align: center; }
+    .field { display: grid; gap: 5px; margin-bottom: 10px; }
     .msg { margin-top: 8px; font-size: 0.88rem; color: var(--accent); }
+    .print-only-header { display: none; }
     @media print {
-      .no-print, .alerts, #entryForm, #shoppingForm, .split-box { display: none !important; }
+      .no-print, .alerts, #entryForm, #shoppingForm, .split-box, .modal-backdrop { display: none !important; }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
@@ -195,6 +200,9 @@
         color: #0f172a !important;
         border: 1px solid #cbd5e1 !important;
       }
+      body.print-shopping .wrap > :not(header):not(footer):not(#shoppingTab) { display: none !important; }
+      body.print-shopping #shoppingTab { display: block !important; }
+      body.print-shopping .print-only-header { display: block !important; margin-bottom: 8px; font-weight: 700; }
       footer { page-break-after: avoid; }
     }
   </style>
@@ -213,7 +221,134 @@
     </div>
   </div>
 
-  <div class="wrap">
+  <!-- Edit Shopping Item Modal -->
+  <div id="editShopModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-box">
+      <h3 id="editShopTitle" style="margin:0 0 12px;">बिल / आइटम अपडेट करें</h3>
+      <form id="editShopForm">
+        <div class="field">
+          <label id="lblEditType" class="label" for="esType">लिस्ट</label>
+          <select id="esType">
+            <option value="kirana">किराना</option>
+            <option value="sabji">सब्ज़ी</option>
+            <option value="medical">दवाई</option>
+            <option value="other">अन्य</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="lblEditName" class="label" for="esName">सामान</label>
+          <input id="esName" type="text" required />
+        </div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="field" style="margin:0;">
+            <label id="lblEditQty" class="label" for="esQty">मात्रा / Qty</label>
+            <input id="esQty" type="text" />
+          </div>
+          <div class="field" style="margin:0;">
+            <label id="lblEditAmt" class="label" for="esAmt">बिल राशि (₹)</label>
+            <input id="esAmt" type="number" step="0.01" min="0" />
+          </div>
+        </div>
+        <label class="row" style="margin-bottom:14px;cursor:pointer;">
+          <input id="esDone" type="checkbox" />
+          <span id="lblEditDone">खरीदा गया / Check mark</span>
+        </label>
+        <div class="row" style="justify-content:flex-end;">
+          <button type="button" id="cancelEditShopBtn">रद्द करें</button>
+          <button type="submit" class="primary" id="saveEditShopBtn">अपडेट करें</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Expense Modal -->
+  <div id="confirmShopModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-box">
+      <h3 id="confirmShopTitle" style="margin:0 0 8px;">बिल कन्फ़र्म करें</h3>
+      <div id="confirmShopSummary" class="sub" style="margin-bottom:12px;"></div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="field" style="margin:0;">
+          <label id="lblConfirmMode" class="label" for="csMode">माध्यम</label>
+          <select id="csMode">
+            <option value="UPI">UPI</option>
+            <option value="Cash">Cash</option>
+            <option value="Bank">Bank</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label id="lblConfirmDate" class="label" for="csDate">तारीख</label>
+          <input id="csDate" type="date" required />
+        </div>
+      </div>
+      <label class="row" style="margin-bottom:14px;cursor:pointer;">
+        <input id="csClearChecked" type="checkbox" checked />
+        <span id="lblConfirmClear">खर्च में जोड़ने के बाद खरीदे आइटम हटाएँ</span>
+      </label>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" id="cancelConfirmShopBtn">रद्द करें</button>
+        <button type="button" class="primary" id="doConfirmShopBtn">कन्फ़र्म और खर्च में जोड़ें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Two-Way Bill Share / Import Modal -->
+  <div id="billLinkModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-box">
+      <h3 id="billModalTitle" style="margin:0 0 8px;">Two-Way Bill Link</h3>
+      <div id="billModalDesc" class="sub" style="margin-bottom:10px;"></div>
+      <input id="billLinkInput" type="text" readonly style="width:100%;margin-bottom:10px;" />
+      <div class="row" style="justify-content:space-between;">
+        <button type="button" id="copyBillLinkBtn">Copy Link</button>
+        <div class="row">
+          <button type="button" id="closeBillModalBtn">बंद करें</button>
+          <button type="button" class="wa" id="waBillLinkBtn">WhatsApp</button>
+          <button type="button" class="primary hidden" id="importBillBtn">Import</button>
+        </div>
+      </div>
+      <div id="billModalMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <!-- Shopkeeper Mode View (opened from ?bill=...&role=shop) -->
+  <div id="shopkeeperView" class="wrap hidden">
+    <header>
+      <div class="brand-row">
+        <div class="brand-logo">B&amp;S</div>
+        <div>
+          <h1 class="tiranga-title" aria-label="Hisab-Kitab">
+            <span>H</span><span>i</span><span>s</span><span>a</span><span>b</span><span>-</span><span>K</span><span>i</span><span>t</span><span>a</span><span>b</span>
+          </h1>
+          <div id="skSubtitle" class="sub">Shopkeeper Bill Mode • Customer ka baaki data private hai</div>
+        </div>
+      </div>
+      <div class="row">
+        <input id="skShopName" type="text" placeholder="Dukaan ka naam (optional)" style="width:200px;" />
+        <button id="skSendBackBtn" class="wa">Send Bill Back (WhatsApp)</button>
+      </div>
+    </header>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <strong id="skListTitle">Items</strong>
+        <strong id="skTotalText" class="sky">Total: ₹0</strong>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Done</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Rate / ₹</th>
+            </tr>
+          </thead>
+          <tbody id="skBody"></tbody>
+        </table>
+      </div>
+      <div id="skMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="mainApp" class="wrap">
     <header>
       <div class="brand-row">
         <div class="brand-logo">B&amp;S</div>
@@ -334,6 +469,7 @@
 
     <section id="shoppingTab" class="card hidden">
       <h3 id="hShopping" style="margin:0 0 10px;">शॉपिंग लिस्ट (किराना / सब्ज़ी / अन्य)</h3>
+      <div id="shopPrintMeta" class="print-only-header"></div>
       <div class="row no-print" style="margin-bottom:10px;">
         <select id="sFilter" aria-label="List Filter">
           <option value="all">सभी लिस्ट</option>
@@ -342,7 +478,9 @@
           <option value="medical">दवाई</option>
           <option value="other">अन्य</option>
         </select>
+        <button id="sShareLinkBtn" class="wa">दुकानदार को लिंक भेजें</button>
         <button id="sWaBtn" class="wa">WhatsApp लिस्ट</button>
+        <button id="sPrintBtn">PDF / प्रिंट लिस्ट</button>
         <button id="sToExpenseBtn" class="primary">खरीदे → खर्च में जोड़ें</button>
         <button id="sClearDoneBtn" class="danger">खरीदे हटाएँ</button>
       </div>
@@ -359,6 +497,7 @@
         <button id="sAddBtn" type="submit" class="primary">जोड़ें</button>
       </form>
       <div id="shoppingSummary" class="sub" style="margin-top:10px;"></div>
+      <div id="shoppingMsg" class="msg no-print"></div>
       <div style="overflow-x:auto;">
         <table>
           <thead><tr id="shopHeadRow"></tr></thead>
@@ -482,17 +621,24 @@
         hEntries: 'नई एंट्री जोड़ें', save: 'सहेजें', amount: 'राशि (₹)', note: 'विवरण',
         types: { expense: 'खर्च', income: 'वेतन / आवक', saving: 'बचत', hold: 'आरक्षित / Hold' },
         cats: { General: 'सामान्य', Rashan: 'राशन', Petrol: 'पेट्रोल', PPF: 'PPF', Emergency: 'आपातकाल', Investment: 'निवेश', Family: 'परिवार' },
-        modes: { UPI: 'UPI', Cash: 'नकद (Cash)', Bank: 'बैंक / कार्ड' },
+        modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank' },
         hSplit: 'आदर्श बचत वितरण (सुझाव)', baseSalary: 'आधार वेतन:', feedSalary: 'वेतन दर्ज करें',
         splitPPF: 'PPF (20% सुझाव)', splitEmerg: 'आपातकालीन निधि (15% सुझाव)', splitInv: 'निवेश / म्यूचुअल फंड (15% सुझाव)',
         entryHeads: ['तारीख', 'प्रकार', 'श्रेणी', 'माध्यम', 'विवरण', 'राशि', 'हटाएँ'], noEntries: 'कोई एंट्री नहीं।',
         hShopping: 'शॉपिंग लिस्ट (किराना / सब्ज़ी / अन्य)',
         shopFilterAll: 'सभी लिस्ट',
         shopTypes: { kirana: 'किराना', sabji: 'सब्ज़ी', medical: 'दवाई', other: 'अन्य' },
-        sWa: 'WhatsApp लिस्ट', sToExp: 'खरीदे → खर्च में जोड़ें', sClearDone: 'खरीदे हटाएँ',
+        sShareLink: 'दुकानदार को लिंक भेजें', sWa: 'WhatsApp लिस्ट', sPrint: 'PDF / प्रिंट लिस्ट', sToExp: 'खरीदे → खर्च में जोड़ें', sClearDone: 'खरीदे हटाएँ',
         sName: 'सामान (जैसे: आटा, टमाटर)', sQty: 'मात्रा (जैसे: 5 kg)', sEst: 'अनुमानित ₹', sAdd: 'जोड़ें',
-        shopHeads: ['लिया', 'लिस्ट', 'सामान', 'मात्रा', 'अनुमान', 'हटाएँ'], noShop: 'लिस्ट खाली है।',
-        shopItems: 'सामान', shopEst: 'अनुमान', shopDone: 'खरीदा',
+        shopHeads: ['लिया', 'लिस्ट', 'सामान', 'मात्रा', 'बिल ₹', 'एडिट', 'हटाएँ'], noShop: 'लिस्ट खाली है।',
+        shopItems: 'सामान', shopEst: 'बिल कुल', shopDone: 'खरीदा',
+        editShopTitle: 'बिल / आइटम अपडेट करें', lblEditType: 'लिस्ट', lblEditName: 'सामान', lblEditQty: 'मात्रा / Qty', lblEditAmt: 'बिल राशि (₹)', lblEditDone: 'खरीदा गया / Check mark', cancel: 'रद्द करें', update: 'अपडेट करें',
+        confirmShopTitle: 'बिल कन्फ़र्म करें', lblConfirmMode: 'माध्यम', lblConfirmDate: 'तारीख', lblConfirmClear: 'खर्च में जोड़ने के बाद खरीदे आइटम हटाएँ', confirmAdd: 'कन्फ़र्म और खर्च में जोड़ें',
+        pickCheckedErr: 'पहले कम से कम एक आइटम चेक करें।', addedToExpense: 'खर्च में जुड़ गया:',
+        billSendTitle: 'दुकानदार के लिए Bill Link', billSendDesc: 'यह लिंक WhatsApp पर भेजें। दुकानदार रेट भरकर वापस लिंक भेजेगा।',
+        billRecvTitle: 'दुकानदार से आया Bill', billRecvDesc: 'आइटम और रेट आपकी शॉपिंग लिस्ट में जोड़ें:',
+        copyLink: 'लिंक कॉपी', copied: 'कॉपी हो गया।', importBtn: 'लिस्ट में जोड़ें', billImported: 'बिल लिस्ट में जुड़ गया।',
+        skSubtitle: 'दुकानदार बिल मोड • ग्राहक का बाकी डेटा सुरक्षित है', skSendBack: 'बिल वापस भेजें (WhatsApp)',
         hUdhar: 'किस्तवार उधार (लेना / देना)', uPerson: 'नाम / व्यक्ति', uLena: 'लेना है', uDena: 'देना है', uTotal: 'कुल राशि (₹)', addUdhar: 'उधार जोड़ें',
         udharHeads: ['व्यक्ति', 'प्रकार', 'कुल', 'चुकता', 'बाकी', 'देय तिथि', 'कार्रवाई'], noUdhar: 'कोई उधार रिकॉर्ड नहीं।', cleared: 'चुकता', payBtn: '+चुकता',
         hEmi: 'ऋण किस्त ट्रैकर (3 दिन पहले चेतावनी)', emiName: 'ऋण का नाम', emiAmt: 'किस्त राशि (₹)', emiDay: 'हर महीने की तारीख (1-31)', addEmi: 'EMI जोड़ें',
@@ -522,17 +668,24 @@
         hEntries: 'Nayi Entry Jodein', save: 'Save', amount: 'Rashi (₹)', note: 'Vivran / Note',
         types: { expense: 'Kharch (Expense)', income: 'Salary / Aavak', saving: 'Bachat (Saving)', hold: 'Hold' },
         cats: { General: 'General', Rashan: 'Rashan', Petrol: 'Petrol', PPF: 'PPF', Emergency: 'Emergency', Investment: 'Investment', Family: 'Family' },
-        modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank / Card' },
+        modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank' },
         hSplit: 'Ideal Saving Distribution (Sujhav)', baseSalary: 'Base Salary:', feedSalary: 'Salary feed karein',
         splitPPF: 'PPF (20% sujhav)', splitEmerg: 'Emergency Fund (15% sujhav)', splitInv: 'Investment / MF (15% sujhav)',
         entryHeads: ['Tareekh', 'Prakar', 'Category', 'Mode', 'Vivran', 'Rashi', 'Hatayein'], noEntries: 'Koi entry nahi.',
         hShopping: 'Shopping List (Kirana / Sabji / Other)',
         shopFilterAll: 'All Lists',
         shopTypes: { kirana: 'Kirana', sabji: 'Sabji', medical: 'Medical', other: 'Other' },
-        sWa: 'WhatsApp List', sToExp: 'Checked → Expense', sClearDone: 'Clear Checked',
+        sShareLink: 'Send Link to Shop', sWa: 'WhatsApp List', sPrint: 'PDF / Print List', sToExp: 'Checked → Expense', sClearDone: 'Clear Checked',
         sName: 'Item (e.g. Atta, Tamatar)', sQty: 'Qty (e.g. 5 kg)', sEst: 'Est. ₹', sAdd: 'Add',
-        shopHeads: ['Done', 'List', 'Item', 'Qty', 'Est.', 'Del'], noShop: 'List khali hai.',
-        shopItems: 'Items', shopEst: 'Est', shopDone: 'Checked',
+        shopHeads: ['Done', 'List', 'Item', 'Qty', 'Bill ₹', 'Edit', 'Del'], noShop: 'List khali hai.',
+        shopItems: 'Items', shopEst: 'Bill Total', shopDone: 'Checked',
+        editShopTitle: 'Bill / Item Update Karein', lblEditType: 'List', lblEditName: 'Item', lblEditQty: 'Qty', lblEditAmt: 'Bill Amount (₹)', lblEditDone: 'Khareeda gaya / Check mark', cancel: 'Cancel', update: 'Update',
+        confirmShopTitle: 'Bill Confirm Karein', lblConfirmMode: 'Mode', lblConfirmDate: 'Date', lblConfirmClear: 'Expense mein add karne ke baad checked items hatayein', confirmAdd: 'Confirm & Add to Expense',
+        pickCheckedErr: 'Pehle kam se kam ek item check karein.', addedToExpense: 'Expense mein add hua:',
+        billSendTitle: 'Shopkeeper Bill Link', billSendDesc: 'Yeh link WhatsApp par bhejein. Shopkeeper rate bharkar wapas link bhejega.',
+        billRecvTitle: 'Shopkeeper Se Aya Bill', billRecvDesc: 'Items aur rates apni Shopping List mein import karein:',
+        copyLink: 'Copy Link', copied: 'Copied.', importBtn: 'Import List', billImported: 'Bill shopping list mein import ho gaya.',
+        skSubtitle: 'Shopkeeper Bill Mode • Customer ka baaki data private hai', skSendBack: 'Send Bill Back (WhatsApp)',
         hUdhar: 'Partial Udhar (Lena / Dena)', uPerson: 'Naam / Vyakti', uLena: 'Lena hai', uDena: 'Dena hai', uTotal: 'Kul Rashi (₹)', addUdhar: 'Add Udhar',
         udharHeads: ['Vyakti', 'Prakar', 'Kul', 'Paid', 'Baki', 'Due Date', 'Actions'], noUdhar: 'Koi udhar record nahi.', cleared: 'Cleared', payBtn: '+Paid',
         hEmi: 'Loan EMI Tracker (3 din pehle Alert)', emiName: 'Loan Naam', emiAmt: 'EMI Rashi (₹)', emiDay: 'Har mahine ki tareekh (1-31)', addEmi: 'Add EMI',
@@ -562,17 +715,24 @@
         hEntries: 'Add New Entry', save: 'Save', amount: 'Amount (₹)', note: 'Note',
         types: { expense: 'Expense', income: 'Income / Salary', saving: 'Saving', hold: 'Hold' },
         cats: { General: 'General', Rashan: 'Grocery', Petrol: 'Fuel', PPF: 'PPF', Emergency: 'Emergency', Investment: 'Investment', Family: 'Family' },
-        modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank / Card' },
+        modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank' },
         hSplit: 'Ideal Saving Distribution (Suggested)', baseSalary: 'Base Salary:', feedSalary: 'Add salary first',
         splitPPF: 'PPF (20% suggested)', splitEmerg: 'Emergency Fund (15% suggested)', splitInv: 'Investment / MF (15% suggested)',
         entryHeads: ['Date', 'Type', 'Category', 'Mode', 'Note', 'Amount', 'Delete'], noEntries: 'No entries yet.',
         hShopping: 'Shopping List (Grocery / Vegetables / Other)',
         shopFilterAll: 'All Lists',
         shopTypes: { kirana: 'Grocery', sabji: 'Vegetables', medical: 'Medical', other: 'Other' },
-        sWa: 'WhatsApp List', sToExp: 'Checked → Expense', sClearDone: 'Clear Checked',
+        sShareLink: 'Send Link to Shop', sWa: 'WhatsApp List', sPrint: 'PDF / Print List', sToExp: 'Checked → Expense', sClearDone: 'Clear Checked',
         sName: 'Item (e.g. Flour, Tomatoes)', sQty: 'Qty (e.g. 5 kg)', sEst: 'Est. ₹', sAdd: 'Add',
-        shopHeads: ['Done', 'List', 'Item', 'Qty', 'Est.', 'Del'], noShop: 'List is empty.',
-        shopItems: 'Items', shopEst: 'Est', shopDone: 'Checked',
+        shopHeads: ['Done', 'List', 'Item', 'Qty', 'Bill ₹', 'Edit', 'Del'], noShop: 'List is empty.',
+        shopItems: 'Items', shopEst: 'Bill Total', shopDone: 'Checked',
+        editShopTitle: 'Edit Bill / Item', lblEditType: 'List', lblEditName: 'Item', lblEditQty: 'Qty', lblEditAmt: 'Bill Amount (₹)', lblEditDone: 'Bought / Check mark', cancel: 'Cancel', update: 'Update',
+        confirmShopTitle: 'Confirm Bill', lblConfirmMode: 'Mode', lblConfirmDate: 'Date', lblConfirmClear: 'Remove checked items after adding to expense', confirmAdd: 'Confirm & Add to Expense',
+        pickCheckedErr: 'Check at least one item first.', addedToExpense: 'Added to expense:',
+        billSendTitle: 'Shopkeeper Bill Link', billSendDesc: 'Share this link on WhatsApp. The shopkeeper fills rates and sends the return link.',
+        billRecvTitle: 'Bill Received From Shop', billRecvDesc: 'Import items and rates into your Shopping List:',
+        copyLink: 'Copy Link', copied: 'Copied.', importBtn: 'Import List', billImported: 'Bill imported to shopping list.',
+        skSubtitle: 'Shopkeeper Bill Mode • Customer data stays private', skSendBack: 'Send Bill Back (WhatsApp)',
         hUdhar: 'Partial Udhar (Receivable / Payable)', uPerson: 'Person Name', uLena: 'Receivable', uDena: 'Payable', uTotal: 'Total Amount (₹)', addUdhar: 'Add Udhar',
         udharHeads: ['Person', 'Type', 'Total', 'Paid', 'Balance', 'Due Date', 'Actions'], noUdhar: 'No udhar records.', cleared: 'Cleared', payBtn: '+Paid',
         hEmi: 'Loan EMI Tracker (3-Day Early Alert)', emiName: 'Loan Name', emiAmt: 'EMI Amount (₹)', emiDay: 'Monthly Day (1-31)', addEmi: 'Add EMI',
@@ -609,12 +769,38 @@
     let period = 'monthly';
     let graphMode = 'monthly';
     let shoppingFilter = 'all';
+    let editingShopId = null;
+    let incomingBillPayload = null;
+    let skItems = [];
     const todayStr = new Date().toISOString().slice(0, 10);
     let selDay = todayStr, selMonth = todayStr.slice(0, 7), selYear = todayStr.slice(0, 4);
 
     const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
     const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+
+    function encodeBill(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = '';
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function decodeBill(str) {
+      const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+      const bin = atob(b64 + pad);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+    function buildBillUrl(payload) {
+      const base = `${location.origin}${location.pathname}`;
+      const qs = new URLSearchParams({
+        bill: encodeBill(payload),
+        role: payload.role || 'shop'
+      });
+      return `${base}?${qs.toString()}`;
+    }
 
     function applyLanguage() {
       document.documentElement.lang = lang === 'en' ? 'en' : 'hi';
@@ -652,13 +838,36 @@
       lblSplitEmerg.textContent = t('splitEmerg');
       lblSplitInv.textContent = t('splitInv');
       hShopping.textContent = t('hShopping');
+      sShareLinkBtn.textContent = t('sShareLink');
       sWaBtn.textContent = t('sWa');
+      sPrintBtn.textContent = t('sPrint');
       sToExpenseBtn.textContent = t('sToExp');
       sClearDoneBtn.textContent = t('sClearDone');
       sName.placeholder = t('sName');
       sQty.placeholder = t('sQty');
       sEst.placeholder = t('sEst');
       sAddBtn.textContent = t('sAdd');
+      copyBillLinkBtn.textContent = t('copyLink');
+      importBillBtn.textContent = t('importBtn');
+      skSubtitle.textContent = t('skSubtitle');
+      skSendBackBtn.textContent = t('skSendBack');
+
+      editShopTitle.textContent = t('editShopTitle');
+      lblEditType.textContent = t('lblEditType');
+      lblEditName.textContent = t('lblEditName');
+      lblEditQty.textContent = t('lblEditQty');
+      lblEditAmt.textContent = t('lblEditAmt');
+      lblEditDone.textContent = t('lblEditDone');
+      cancelEditShopBtn.textContent = t('cancel');
+      saveEditShopBtn.textContent = t('update');
+
+      confirmShopTitle.textContent = t('confirmShopTitle');
+      lblConfirmMode.textContent = t('lblConfirmMode');
+      lblConfirmDate.textContent = t('lblConfirmDate');
+      lblConfirmClear.textContent = t('lblConfirmClear');
+      cancelConfirmShopBtn.textContent = t('cancel');
+      doConfirmShopBtn.textContent = t('confirmAdd');
+
       hUdhar.textContent = t('hUdhar');
       uPerson.placeholder = t('uPerson');
       uTotal.placeholder = t('uTotal');
@@ -694,16 +903,16 @@
       category.innerHTML = Object.entries(t('cats')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
       if (cv) category.value = cv;
 
-      const mv = mode.value;
-      mode.innerHTML = Object.entries(t('modes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
-      if (mv) mode.value = mv;
+      const modeOpts = Object.entries(t('modes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      const mv = mode.value; mode.innerHTML = modeOpts; if (mv) mode.value = mv;
+      const csv = csMode.value; csMode.innerHTML = modeOpts; if (csv) csMode.value = csv;
 
-      const stv = sType.value;
-      sType.innerHTML = Object.entries(t('shopTypes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
-      if (stv) sType.value = stv;
+      const shopOpts = Object.entries(t('shopTypes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      const stv = sType.value; sType.innerHTML = shopOpts; if (stv) sType.value = stv;
+      const estv = esType.value; esType.innerHTML = shopOpts; if (estv) esType.value = estv;
 
       const sfv = sFilter.value || shoppingFilter;
-      sFilter.innerHTML = `<option value="all">${esc(t('shopFilterAll'))}</option>` + Object.entries(t('shopTypes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      sFilter.innerHTML = `<option value="all">${esc(t('shopFilterAll'))}</option>` + shopOpts;
       sFilter.value = sfv;
 
       const usv = uSide.value;
@@ -784,6 +993,8 @@
       const estSum = visible.reduce((s, x) => s + (Number(x.est) || 0), 0);
       const doneSum = visible.filter(x => x.done).reduce((s, x) => s + (Number(x.est) || 0), 0);
       const stLbls = t('shopTypes');
+      const filterLbl = shoppingFilter === 'all' ? t('shopFilterAll') : (stLbls[shoppingFilter] || shoppingFilter);
+      shopPrintMeta.textContent = `${t('tabShopping')} — ${filterLbl} | ${todayStr} | ${t('shopEst')}: ${inr(doneSum || estSum)}`;
       shoppingSummary.textContent = `${t('shopItems')}: ${visible.length} • ${t('shopEst')}: ${inr(estSum)} • ${t('shopDone')}: ${inr(doneSum)}`;
       shoppingBody.innerHTML = visible.length
         ? visible.map(x => `
@@ -792,10 +1003,11 @@
             <td><span class="badge">${esc(stLbls[x.type || 'kirana'] || x.type)}</span></td>
             <td>${esc(x.name)}</td>
             <td>${esc(x.qty || '-')}</td>
-            <td>${inr(x.est || 0)}</td>
+            <td><strong>${inr(x.est || 0)}</strong></td>
+            <td class="no-print"><button onclick="openEditShop('${x.id}')">✎</button></td>
             <td class="no-print"><button class="danger" onclick="delShop('${x.id}')">✕</button></td>
           </tr>`).join('')
-        : `<tr><td colspan="6" class="sub">${esc(t('noShop'))}</td></tr>`;
+        : `<tr><td colspan="7" class="sub">${esc(t('noShop'))}</td></tr>`;
     }
 
     function filterEntries() {
@@ -960,6 +1172,91 @@
       renderGraph();
     }
 
+    function renderShopkeeper() {
+      const total = skItems.filter(x => x.done).reduce((s, x) => s + (Number(x.est) || 0), 0);
+      skTotalText.textContent = `Total: ${inr(total)}`;
+      skBody.innerHTML = skItems.map((x, idx) => `
+        <tr>
+          <td><input type="checkbox" ${x.done ? 'checked' : ''} onchange="skToggle(${idx})" /></td>
+          <td>${esc(x.name)}</td>
+          <td><input type="text" value="${esc(x.qty || '')}" style="width:90px;" onchange="skQty(${idx}, this.value)" /></td>
+          <td><input type="number" step="0.01" min="0" value="${Number(x.est) || 0}" style="width:95px;" onchange="skAmt(${idx}, this.value)" /></td>
+        </tr>`).join('');
+    }
+    window.skToggle = (i) => { skItems[i].done = !skItems[i].done; renderShopkeeper(); };
+    window.skQty = (i, v) => { skItems[i].qty = v.trim(); };
+    window.skAmt = (i, v) => { skItems[i].est = parseFloat(v) || 0; renderShopkeeper(); };
+
+    skSendBackBtn.onclick = () => {
+      const shop = skShopName.value.trim() || 'Kirana Store';
+      const total = skItems.filter(x => x.done).reduce((s, x) => s + (Number(x.est) || 0), 0);
+      const payload = {
+        role: 'return',
+        shop,
+        date: todayStr,
+        items: skItems.map(x => ({ t: x.type || 'kirana', n: x.name, q: x.qty || '', r: Number(x.est) || 0, d: Boolean(x.done) }))
+      };
+      const url = buildBillUrl(payload);
+      const txt = `${shop} Bill (${inr(total)}):\n${url}`;
+      skMsg.textContent = url;
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    };
+
+    function openBillModal(url, isImport) {
+      incomingBillPayload = isImport ? incomingBillPayload : null;
+      billModalTitle.textContent = isImport ? t('billRecvTitle') : t('billSendTitle');
+      billModalDesc.textContent = isImport
+        ? `${incomingBillPayload?.shop || 'Shopkeeper'} — ${t('billRecvDesc')}`
+        : t('billSendDesc');
+      billLinkInput.value = url;
+      billModalMsg.textContent = '';
+      importBillBtn.classList.toggle('hidden', !isImport);
+      waBillLinkBtn.classList.toggle('hidden', Boolean(isImport));
+      billLinkModal.classList.remove('hidden');
+      billLinkModal.setAttribute('aria-hidden', 'false');
+    }
+    closeBillModalBtn.onclick = () => {
+      billLinkModal.classList.add('hidden');
+      billLinkModal.setAttribute('aria-hidden', 'true');
+    };
+    copyBillLinkBtn.onclick = async () => {
+      try { await navigator.clipboard.writeText(billLinkInput.value); } catch { billLinkInput.select(); document.execCommand('copy'); }
+      billModalMsg.textContent = t('copied');
+    };
+    waBillLinkBtn.onclick = () => {
+      window.open('https://wa.me/?text=' + encodeURIComponent('Hisab-Kitab List:\n' + billLinkInput.value), '_blank');
+    };
+    importBillBtn.onclick = () => {
+      if (!incomingBillPayload?.items) return;
+      incomingBillPayload.items.forEach(it => {
+        shoppingList.push({
+          id: uid(),
+          type: it.t || 'kirana',
+          name: it.n || '',
+          qty: it.q || '',
+          est: Number(it.r) || 0,
+          done: Boolean(it.d)
+        });
+      });
+      save(K.shopping, shoppingList);
+      billModalMsg.textContent = t('billImported');
+      render();
+      setTimeout(() => closeBillModalBtn.click(), 600);
+    };
+
+    sShareLinkBtn.onclick = () => {
+      const visible = shoppingFilter === 'all'
+        ? shoppingList
+        : shoppingList.filter(x => (x.type || 'kirana') === shoppingFilter);
+      if (!visible.length) { shoppingMsg.textContent = t('noShop'); return; }
+      const payload = {
+        role: 'shop',
+        date: todayStr,
+        items: visible.map(x => ({ t: x.type || 'kirana', n: x.name, q: x.qty || '', r: Number(x.est) || 0, d: Boolean(x.done) }))
+      };
+      openBillModal(buildBillUrl(payload), false);
+    };
+
     window.delEntry = (id) => { entries = entries.filter(x => x.id !== id); save(K.entries, entries); render(); };
     window.delUdhar = (id) => { udharList = udharList.filter(x => x.id !== id); save(K.udhar, udharList); render(); };
     window.delEmi = (id) => { emis = emis.filter(x => x.id !== id); save(K.emis, emis); render(); };
@@ -972,12 +1269,52 @@
       shoppingList = shoppingList.filter(x => x.id !== id);
       save(K.shopping, shoppingList); renderShopping();
     };
+    window.openEditShop = (id) => {
+      const item = shoppingList.find(x => x.id === id);
+      if (!item) return;
+      editingShopId = id;
+      esType.value = item.type || 'kirana';
+      esName.value = item.name || '';
+      esQty.value = item.qty || '';
+      esAmt.value = item.est || '';
+      esDone.checked = Boolean(item.done);
+      editShopModal.classList.remove('hidden');
+      editShopModal.setAttribute('aria-hidden', 'false');
+    };
     window.payPartial = (id) => {
       const val = parseFloat(prompt(t('payPrompt')));
       if (Number.isNaN(val) || val <= 0) return;
       udharList = udharList.map(u => u.id === id ? { ...u, paid: Math.min(Number(u.total), Number(u.paid || 0) + val) } : u);
       save(K.udhar, udharList); render();
     };
+
+    const closeEditShop = () => {
+      editingShopId = null;
+      editShopModal.classList.add('hidden');
+      editShopModal.setAttribute('aria-hidden', 'true');
+    };
+    cancelEditShopBtn.onclick = closeEditShop;
+    editShopForm.onsubmit = (e) => {
+      e.preventDefault();
+      if (!editingShopId) return;
+      shoppingList = shoppingList.map(x => x.id === editingShopId ? {
+        ...x,
+        type: esType.value,
+        name: esName.value.trim(),
+        qty: esQty.value.trim(),
+        est: parseFloat(esAmt.value) || 0,
+        done: esDone.checked
+      } : x);
+      save(K.shopping, shoppingList);
+      closeEditShop();
+      renderShopping();
+    };
+
+    const closeConfirmShop = () => {
+      confirmShopModal.classList.add('hidden');
+      confirmShopModal.setAttribute('aria-hidden', 'true');
+    };
+    cancelConfirmShopBtn.onclick = closeConfirmShop;
 
     langSelect.value = lang;
     langSelect.onchange = () => {
@@ -1018,18 +1355,52 @@
       });
       save(K.shopping, shoppingList); sName.value = ''; sQty.value = ''; sEst.value = ''; renderShopping();
     };
+
+    sPrintBtn.onclick = () => {
+      document.body.classList.add('print-shopping');
+      const cleanup = () => {
+        document.body.classList.remove('print-shopping');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
+    };
+
     sToExpenseBtn.onclick = () => {
-      const picked = shoppingList.filter(x => x.done && (Number(x.est) || 0) > 0);
-      if (!picked.length) return;
-      const total = picked.reduce((s, x) => s + Number(x.est), 0);
+      const picked = shoppingList.filter(x => x.done);
+      if (!picked.length) { shoppingMsg.textContent = t('pickCheckedErr'); return; }
+      shoppingMsg.textContent = '';
+      const total = picked.reduce((s, x) => s + (Number(x.est) || 0), 0);
+      confirmShopSummary.textContent = `${t('shopItems')}: ${picked.length} • ${t('shopEst')}: ${inr(total)}`;
+      csMode.value = mode.value || 'UPI';
+      csDate.value = selDay;
+      csClearChecked.checked = true;
+      confirmShopModal.classList.remove('hidden');
+      confirmShopModal.setAttribute('aria-hidden', 'false');
+    };
+
+    doConfirmShopBtn.onclick = () => {
+      const picked = shoppingList.filter(x => x.done);
+      if (!picked.length) { closeConfirmShop(); return; }
+      const total = picked.reduce((s, x) => s + (Number(x.est) || 0), 0);
       const firstType = picked[0].type || 'other';
       const noteTxt = picked.map(x => `${x.name}${x.qty ? ` (${x.qty})` : ''}`).join(', ').slice(0, 90);
-      entries.push({
-        id: uid(), type: 'expense', category: SHOP_CAT[firstType] || 'General',
-        mode: mode.value || 'UPI', amount: total, date: selDay, note: `Shopping: ${noteTxt}`
-      });
-      save(K.entries, entries); render();
+      if (total > 0) {
+        entries.push({
+          id: uid(), type: 'expense', category: SHOP_CAT[firstType] || 'General',
+          mode: csMode.value || 'UPI', amount: total, date: csDate.value || selDay, note: `Shopping: ${noteTxt}`
+        });
+        save(K.entries, entries);
+      }
+      if (csClearChecked.checked) {
+        shoppingList = shoppingList.filter(x => !x.done);
+        save(K.shopping, shoppingList);
+      }
+      closeConfirmShop();
+      shoppingMsg.textContent = `${t('addedToExpense')} ${inr(total)}`;
+      render();
     };
+
     sClearDoneBtn.onclick = () => {
       shoppingList = shoppingList.filter(x => !x.done);
       save(K.shopping, shoppingList); renderShopping();
@@ -1149,8 +1520,43 @@
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
-    date.value = selDay; dayPicker.value = selDay; monthPicker.value = selMonth; invMonth.value = selMonth;
-    initLock(); render();
+    date.value = selDay; dayPicker.value = selDay; monthPicker.value = selMonth; invMonth.value = selMonth; csDate.value = selDay;
+
+    // Handle ?bill=... two-way link
+    const params = new URLSearchParams(location.search);
+    const billParam = params.get('bill');
+    const roleParam = params.get('role');
+    if (billParam) {
+      try {
+        const parsed = decodeBill(billParam);
+        if (Array.isArray(parsed?.items)) {
+          if (roleParam === 'shop') {
+            mainApp.classList.add('hidden');
+            shopkeeperView.classList.remove('hidden');
+            skItems = parsed.items.map(it => ({
+              type: it.t || 'kirana',
+              name: it.n || '',
+              qty: it.q || '',
+              est: Number(it.r) || 0,
+              done: Boolean(it.d)
+            }));
+            renderShopkeeper();
+          } else {
+            incomingBillPayload = parsed;
+            initLock();
+            render();
+            tabShoppingBtn.click();
+            openBillModal(location.href, true);
+          }
+        }
+      } catch {
+        initLock();
+        render();
+      }
+    } else {
+      initLock();
+      render();
+    }
   </script>
 </body>
 </html>
