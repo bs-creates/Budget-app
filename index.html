@@ -178,14 +178,8 @@
         break-inside: avoid;
         page-break-inside: avoid;
       }
-      .brand-logo {
-        background: #fbbf24 !important;
-        color: #111827 !important;
-      }
-      .bs-gold {
-        color: #b45309 !important;
-        font-weight: 800 !important;
-      }
+      .brand-logo { background: #fbbf24 !important; color: #111827 !important; }
+      .bs-gold { color: #b45309 !important; font-weight: 800 !important; }
       .tiranga-title span {
         background: none !important;
         -webkit-background-clip: initial !important;
@@ -211,7 +205,7 @@
       <h2 class="tiranga-title" style="font-size:1.35rem;" aria-label="Hisab-Kitab">
         <span>H</span><span>i</span><span>s</span><span>a</span><span>b</span><span>-</span><span>K</span><span>i</span><span>t</span><span>a</span><span>b</span>
       </h2>
-      <div class="sub" style="margin:6px 0 12px;">4-अंक का PIN डालें</div>
+      <div id="lockSub" class="sub" style="margin:6px 0 12px;">4-अंक का PIN डालें</div>
       <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="width:100%;text-align:center;letter-spacing:6px;margin-bottom:10px;" />
       <button id="unlockBtn" class="primary" style="width:100%;">अनलॉक करें</button>
       <div id="lockMsg" class="msg"></div>
@@ -226,10 +220,15 @@
           <h1 class="tiranga-title" aria-label="Hisab-Kitab">
             <span>H</span><span>i</span><span>s</span><span>a</span><span>b</span><span>-</span><span>K</span><span>i</span><span>t</span><span>a</span><span>b</span>
           </h1>
-          <div class="sub">Developer: <span class="bs-gold">B&amp;S</span> • Daily / Monthly / Yearly Ledger</div>
+          <div id="headerSub" class="sub">निर्माता: <span class="bs-gold">B&amp;S</span> • दैनिक / मासिक / वार्षिक खाता</div>
         </div>
       </div>
       <div class="row no-print">
+        <select id="langSelect" aria-label="Language">
+          <option value="hi">हिन्दी</option>
+          <option value="hinglish">Hinglish</option>
+          <option value="en">English</option>
+        </select>
         <button id="waSummaryBtn" class="wa">WhatsApp Summary</button>
         <button id="printBtn">PDF / प्रिंट</button>
         <button id="csvBtn">CSV</button>
@@ -241,10 +240,10 @@
     <div id="alertsBox" class="alerts no-print"></div>
 
     <div class="period-bar no-print">
-      <button class="period-btn" data-period="daily">Daily</button>
-      <button class="period-btn active" data-period="monthly">Monthly</button>
-      <button class="period-btn" data-period="yearly">Yearly</button>
-      <button class="period-btn" data-period="all">All Time</button>
+      <button class="period-btn" data-period="daily" id="pDailyBtn">Daily</button>
+      <button class="period-btn active" data-period="monthly" id="pMonthlyBtn">Monthly</button>
+      <button class="period-btn" data-period="yearly" id="pYearlyBtn">Yearly</button>
+      <button class="period-btn" data-period="all" id="pAllBtn">All Time</button>
       <input id="dayPicker" type="date" class="hidden" />
       <input id="monthPicker" type="month" />
       <select id="yearPicker" class="hidden"></select>
@@ -252,35 +251,35 @@
     </div>
 
     <div class="grid">
-      <div class="card kpi inc"><div class="label">कुल आवक / Salary</div><div id="sumIncome" class="val green">₹0</div></div>
-      <div class="card kpi exp"><div class="label">कुल खर्च</div><div id="sumExpense" class="val red">₹0</div></div>
-      <div class="card kpi"><div class="label">बचत / शेष</div><div id="sumBalance" class="val sky">₹0</div></div>
-      <div class="card kpi hold"><div class="label">Hold</div><div id="sumHold" class="val orange">₹0</div></div>
-      <div class="card kpi loan"><div class="label">बकाया उधार (Net)</div><div id="sumLoanDue" class="val purple">₹0</div></div>
+      <div class="card kpi inc"><div id="lblIncome" class="label">कुल आवक / वेतन</div><div id="sumIncome" class="val green">₹0</div></div>
+      <div class="card kpi exp"><div id="lblExpense" class="label">कुल खर्च</div><div id="sumExpense" class="val red">₹0</div></div>
+      <div class="card kpi"><div id="lblBalance" class="label">बचत / शेष</div><div id="sumBalance" class="val sky">₹0</div></div>
+      <div class="card kpi hold"><div id="lblHold" class="label">अटका / आरक्षित</div><div id="sumHold" class="val orange">₹0</div></div>
+      <div class="card kpi loan"><div id="lblLoanDue" class="label">बकाया उधार (शुद्ध)</div><div id="sumLoanDue" class="val purple">₹0</div></div>
     </div>
 
     <div class="mode-strip">
-      <span><strong>Mode Summary:</strong> <span id="modeSummaryText">UPI ₹0 • Cash ₹0 • Bank ₹0</span></span>
-      <span class="sub">Entries &amp; CSV include mode</span>
+      <span><strong id="lblModeSummary">माध्यम सारांश:</strong> <span id="modeSummaryText">UPI ₹0 • Cash ₹0 • Bank ₹0</span></span>
+      <span id="lblModeNote" class="sub">एंट्री और CSV में माध्यम शामिल है</span>
     </div>
 
     <div class="tabs no-print">
-      <button class="tab active" data-tab="entriesTab">Entries &amp; Split</button>
-      <button class="tab" data-tab="udharTab">Partial Udhar</button>
-      <button class="tab" data-tab="emiTab">Loan EMI (3d Alert)</button>
-      <button class="tab" data-tab="invTab">Investment Alerts (2d)</button>
-      <button class="tab" data-tab="graphTab">Comparison Graph</button>
-      <button class="tab" data-tab="backupTab">Backup &amp; Lock</button>
+      <button class="tab active" data-tab="entriesTab" id="tabEntriesBtn">Entries &amp; Split</button>
+      <button class="tab" data-tab="udharTab" id="tabUdharBtn">Partial Udhar</button>
+      <button class="tab" data-tab="emiTab" id="tabEmiBtn">Loan EMI (3d Alert)</button>
+      <button class="tab" data-tab="invTab" id="tabInvBtn">Investment Alerts (2d)</button>
+      <button class="tab" data-tab="graphTab" id="tabGraphBtn">Comparison Graph</button>
+      <button class="tab" data-tab="backupTab" id="tabBackupBtn">Backup &amp; Lock</button>
     </div>
 
     <section id="entriesTab" class="card">
-      <h3 class="no-print" style="margin:0 0 10px;">नई एंट्री जोड़ें</h3>
+      <h3 id="hEntries" class="no-print" style="margin:0 0 10px;">नई एंट्री जोड़ें</h3>
       <form id="entryForm" class="form-grid">
         <select id="type" required>
-          <option value="expense">खर्च (Expense)</option>
-          <option value="income">सैलरी / आवक (Income)</option>
-          <option value="saving">बचत (Saving)</option>
-          <option value="hold">Hold</option>
+          <option value="expense">खर्च</option>
+          <option value="income">वेतन / आवक</option>
+          <option value="saving">बचत</option>
+          <option value="hold">आरक्षित / Hold</option>
         </select>
         <select id="category">
           <option value="General">General</option>
@@ -299,25 +298,25 @@
         <input id="amount" type="number" step="0.01" min="0.01" placeholder="राशि (₹)" required />
         <input id="date" type="date" required />
         <input id="note" type="text" placeholder="विवरण" />
-        <button type="submit" class="primary">Save</button>
+        <button id="saveEntryBtn" type="submit" class="primary">सहेजें</button>
       </form>
 
       <div class="split-box" style="margin-top:14px;">
         <div class="row" style="justify-content:space-between;">
-          <strong>Ideal Saving Distribution (सुझाव)</strong>
+          <strong id="hSplit">आदर्श बचत वितरण (सुझाव)</strong>
           <span id="salaryBaseText" class="sub"></span>
         </div>
         <div class="split-grid">
           <div class="split-box">
-            <div class="label">PPF (20% सुझाव)</div>
+            <div id="lblSplitPPF" class="label">PPF (20% सुझाव)</div>
             <div id="splitPPF" class="val sky">₹0</div>
           </div>
           <div class="split-box">
-            <div class="label">Emergency Fund (15% सुझाव)</div>
+            <div id="lblSplitEmerg" class="label">आपातकालीन निधि (15% सुझाव)</div>
             <div id="splitEmerg" class="val green">₹0</div>
           </div>
           <div class="split-box">
-            <div class="label">Investment / MF (15% सुझाव)</div>
+            <div id="lblSplitInv" class="label">निवेश / म्यूचुअल फंड (15% सुझाव)</div>
             <div id="splitInv" class="val purple">₹0</div>
           </div>
         </div>
@@ -325,83 +324,90 @@
 
       <div style="overflow-x:auto;">
         <table>
-          <thead><tr><th>तारीख</th><th>प्रकार</th><th>Category</th><th>Mode</th><th>विवरण</th><th>राशि</th><th class="no-print">हटाएँ</th></tr></thead>
+          <thead><tr id="entryHeadRow"></tr></thead>
           <tbody id="entryTableBody"></tbody>
         </table>
       </div>
     </section>
 
     <section id="udharTab" class="card hidden">
-      <h3 style="margin:0 0 10px;">Partial Udhar (लेना / देना — किस्त में चुकता हिसाब)</h3>
+      <h3 id="hUdhar" style="margin:0 0 10px;">किस्तवार उधार (लेना / देना)</h3>
       <form id="udharForm" class="form-grid">
         <input id="uPerson" type="text" placeholder="नाम / व्यक्ति" required />
-        <select id="uSide"><option value="lena">लेना है (Receivable)</option><option value="dena">देना है (Payable)</option></select>
+        <select id="uSide"><option value="lena">लेना है</option><option value="dena">देना है</option></select>
         <input id="uTotal" type="number" step="0.01" min="0.01" placeholder="कुल राशि (₹)" required />
         <input id="uDue" type="date" required />
         <input id="uNote" type="text" placeholder="विवरण" />
-        <button type="submit" class="primary">Add Udhar</button>
+        <button id="addUdharBtn" type="submit" class="primary">उधार जोड़ें</button>
       </form>
       <div style="overflow-x:auto;">
         <table>
-          <thead><tr><th>व्यक्ति</th><th>प्रकार</th><th>कुल</th><th>Paid</th><th>बाकी</th><th>Due Date</th><th class="no-print">Actions</th></tr></thead>
+          <thead><tr id="udharHeadRow"></tr></thead>
           <tbody id="udharBody"></tbody>
         </table>
       </div>
     </section>
 
     <section id="emiTab" class="card hidden">
-      <h3 style="margin:0 0 10px;">Loan EMI Tracker (3 दिन पहले Alert)</h3>
+      <h3 id="hEmi" style="margin:0 0 10px;">ऋण किस्त ट्रैकर (3 दिन पहले चेतावनी)</h3>
       <form id="emiForm" class="form-grid">
-        <input id="emiName" type="text" placeholder="Loan नाम (Home / Car / Personal)" required />
-        <input id="emiAmt" type="number" step="0.01" min="0.01" placeholder="EMI राशि (₹)" required />
+        <input id="emiName" type="text" placeholder="ऋण का नाम" required />
+        <input id="emiAmt" type="number" step="0.01" min="0.01" placeholder="किस्त राशि (₹)" required />
         <input id="emiDay" type="number" min="1" max="31" placeholder="हर महीने की तारीख (1-31)" required />
         <input id="emiStart" type="month" required />
-        <button type="submit" class="primary">Add EMI</button>
+        <button id="addEmiBtn" type="submit" class="primary">EMI जोड़ें</button>
       </form>
       <div style="overflow-x:auto;">
         <table>
-          <thead><tr><th>Loan</th><th>EMI</th><th>Day</th><th>Start</th><th>Status</th><th class="no-print">Delete</th></tr></thead>
+          <thead><tr id="emiHeadRow"></tr></thead>
           <tbody id="emiBody"></tbody>
         </table>
       </div>
     </section>
 
     <section id="invTab" class="card hidden">
-      <h3 style="margin:0 0 10px;">Investment Reminders (2 दिन पहले Alert)</h3>
+      <h3 id="hInv" style="margin:0 0 10px;">निवेश अनुस्मारक (2 दिन पहले चेतावनी)</h3>
       <form id="invForm" class="form-grid">
-        <input id="invName" type="text" placeholder="Investment (जैसे: Mutual Fund, PPF)" required />
+        <input id="invName" type="text" placeholder="निवेश का नाम" required />
         <input id="invAmt" type="number" step="0.01" min="0.01" placeholder="राशि (₹)" required />
-        <input id="invDay" type="number" min="1" max="31" placeholder="हर महीने की तारीख (1-31)" required />
-        <button type="submit" class="primary">Add Reminder</button>
+        <select id="invFreq" aria-label="Frequency">
+          <option value="monthly">मासिक</option>
+          <option value="quarterly">तिमाही</option>
+          <option value="halfyearly">छमाही</option>
+          <option value="yearly">वार्षिक</option>
+        </select>
+        <input id="invDay" type="number" min="1" max="31" placeholder="तारीख (1-31)" required />
+        <input id="invMonth" type="month" title="Start / Reference Month" />
+        <button id="addInvBtn" type="submit" class="primary">अनुस्मारक जोड़ें</button>
       </form>
       <div style="overflow-x:auto;">
         <table>
-          <thead><tr><th>Investment</th><th>राशि</th><th>Day</th><th>Status</th><th class="no-print">Delete</th></tr></thead>
+          <thead><tr id="invHeadRow"></tr></thead>
           <tbody id="invBody"></tbody>
         </table>
       </div>
     </section>
 
     <section id="graphTab" class="card hidden">
-      <h3 style="margin:0 0 8px;">Income vs Saving vs Expenditure Comparison</h3>
+      <h3 id="hGraph" style="margin:0 0 8px;">आवक बनाम बचत बनाम खर्च तुलना</h3>
       <div class="row no-print" style="margin-bottom:10px;">
-        <button id="gMonthlyBtn" class="primary">Monthly Graph</button>
-        <button id="gYearlyBtn">Yearly Graph</button>
+        <button id="gMonthlyBtn" class="primary">मासिक ग्राफ़</button>
+        <button id="gYearlyBtn">वार्षिक ग्राफ़</button>
       </div>
       <div class="chart-wrap"><canvas id="compCanvas" width="980" height="290"></canvas></div>
     </section>
 
     <section id="backupTab" class="card hidden">
-      <h3 style="margin:0 0 10px;">JSON Backup / Restore &amp; PIN Lock</h3>
+      <h3 id="hBackup" style="margin:0 0 10px;">JSON बैकअप / पुनर्स्थापन और PIN लॉक</h3>
       <div class="row no-print" style="margin-bottom:14px;">
-        <button id="exportJsonBtn" class="primary">JSON Backup</button>
-        <label style="border:1px solid var(--border);padding:9px 12px;border-radius:10px;cursor:pointer;background:var(--card-2);font-weight:700;">
-          JSON Restore <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+        <button id="exportJsonBtn" class="primary">JSON बैकअप</button>
+        <label id="restoreLabel" style="border:1px solid var(--border);padding:9px 12px;border-radius:10px;cursor:pointer;background:var(--card-2);font-weight:700;">
+          <span id="restoreText">JSON पुनर्स्थापन</span> <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
         </label>
       </div>
       <div class="row no-print">
         <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="नया 4-अंक PIN" style="width:160px;" />
-        <button id="savePinBtn" class="primary">PIN Save</button>
+        <button id="savePinBtn" class="primary">PIN सहेजें</button>
         <button id="removePinBtn" class="danger">PIN हटाएँ</button>
       </div>
       <div id="backupMsg" class="msg"></div>
@@ -410,7 +416,7 @@
     <footer>
       <div class="brand-row">
         <div class="brand-logo" style="width:34px;height:34px;font-size:0.8rem;">B&amp;S</div>
-        <div class="sub">Developed by <span class="bs-gold">B&amp;S</span> • Local Browser Storage</div>
+        <div id="footerSub" class="sub">निर्माता: <span class="bs-gold">B&amp;S</span> • फ़ोन ब्राउज़र स्टोरेज में सुरक्षित</div>
       </div>
     </footer>
   </div>
@@ -421,11 +427,119 @@
       udhar: 'hk_bs_udhar_v1',
       emis: 'hk_bs_emis_v1',
       invs: 'hk_bs_invs_v1',
-      pin: 'hk_bs_pin_v1'
+      pin: 'hk_bs_pin_v1',
+      lang: 'hk_bs_lang_v1'
     };
-    const TYPE_LBL = { income: 'सैलरी/आवक', expense: 'खर्च', saving: 'बचत', hold: 'Hold' };
+
+    const I18N = {
+      hi: {
+        headerSub: 'निर्माता: <span class="bs-gold">B&amp;S</span> • दैनिक / मासिक / वार्षिक खाता',
+        footerSub: 'निर्माता: <span class="bs-gold">B&amp;S</span> • फ़ोन ब्राउज़र स्टोरेज में सुरक्षित',
+        waSummary: 'व्हाट्सऐप सारांश', print: 'PDF / प्रिंट', csv: 'CSV', demo: 'उदाहरण डेटा', clear: 'डेटा साफ़',
+        pDaily: 'दैनिक', pMonthly: 'मासिक', pYearly: 'वार्षिक', pAll: 'संपूर्ण',
+        lblDay: 'दिन', lblMonth: 'माह', lblYear: 'वर्ष', lblAll: 'संपूर्ण समय',
+        income: 'कुल आवक / वेतन', expense: 'कुल खर्च', balance: 'बचत / शेष', hold: 'अटका / आरक्षित', loanDue: 'बकाया उधार (शुद्ध)',
+        modeSummary: 'माध्यम सारांश:', modeNote: 'एंट्री और CSV में माध्यम शामिल है',
+        tabEntries: 'एंट्री व वितरण', tabUdhar: 'किस्तवार उधार', tabEmi: 'ऋण EMI (3 दिन)', tabInv: 'निवेश अलर्ट (2 दिन)', tabGraph: 'तुलनात्मक ग्राफ़', tabBackup: 'बैकअप व लॉक',
+        hEntries: 'नई एंट्री जोड़ें', save: 'सहेजें', amount: 'राशि (₹)', note: 'विवरण',
+        types: { expense: 'खर्च', income: 'वेतन / आवक', saving: 'बचत', hold: 'आरक्षित / Hold' },
+        cats: { General: 'सामान्य', Rashan: 'राशन', Petrol: 'पेट्रोल', PPF: 'PPF', Emergency: 'आपातकाल', Investment: 'निवेश', Family: 'परिवार' },
+        modes: { UPI: 'UPI', Cash: 'नकद (Cash)', Bank: 'बैंक / कार्ड' },
+        hSplit: 'आदर्श बचत वितरण (सुझाव)', baseSalary: 'आधार वेतन:', feedSalary: 'वेतन दर्ज करें',
+        splitPPF: 'PPF (20% सुझाव)', splitEmerg: 'आपातकालीन निधि (15% सुझाव)', splitInv: 'निवेश / म्यूचुअल फंड (15% सुझाव)',
+        entryHeads: ['तारीख', 'प्रकार', 'श्रेणी', 'माध्यम', 'विवरण', 'राशि', 'हटाएँ'], noEntries: 'कोई एंट्री नहीं।',
+        hUdhar: 'किस्तवार उधार (लेना / देना)', uPerson: 'नाम / व्यक्ति', uLena: 'लेना है', uDena: 'देना है', uTotal: 'कुल राशि (₹)', addUdhar: 'उधार जोड़ें',
+        udharHeads: ['व्यक्ति', 'प्रकार', 'कुल', 'चुकता', 'बाकी', 'देय तिथि', 'कार्रवाई'], noUdhar: 'कोई उधार रिकॉर्ड नहीं।', cleared: 'चुकता', payBtn: '+चुकता',
+        hEmi: 'ऋण किस्त ट्रैकर (3 दिन पहले चेतावनी)', emiName: 'ऋण का नाम', emiAmt: 'किस्त राशि (₹)', emiDay: 'हर महीने की तारीख (1-31)', addEmi: 'EMI जोड़ें',
+        emiHeads: ['ऋण', 'EMI', 'तारीख', 'शुरुआत', 'स्थिति', 'हटाएँ'], noEmi: 'कोई EMI नहीं।',
+        hInv: 'निवेश अनुस्मारक (2 दिन पहले चेतावनी)', invName: 'निवेश का नाम', invDay: 'तारीख (1-31)', addInv: 'अनुस्मारक जोड़ें',
+        freqs: { monthly: 'मासिक', quarterly: 'तिमाही', halfyearly: 'छमाही', yearly: 'वार्षिक' },
+        invHeads: ['निवेश', 'राशि', 'अवधि', 'तारीख', 'अगला / स्थिति', 'हटाएँ'], noInv: 'कोई निवेश अनुस्मारक नहीं।',
+        hGraph: 'आवक बनाम बचत बनाम खर्च तुलना', gMonthly: 'मासिक ग्राफ़', gYearly: 'वार्षिक ग्राफ़', graphEmpty: 'ग्राफ़ के लिए एंट्री जोड़ें।',
+        gLabels: ['आवक', 'बचत', 'खर्च'],
+        hBackup: 'JSON बैकअप / पुनर्स्थापन और PIN लॉक', exportJson: 'JSON बैकअप', restoreJson: 'JSON पुनर्स्थापन',
+        newPin: 'नया 4-अंक PIN', savePin: 'PIN सहेजें', removePin: 'PIN हटाएँ',
+        lockSub: '4-अंक का PIN डालें', unlock: 'अनलॉक करें', wrongPin: 'गलत PIN।', pinErr: '4-अंक का PIN डालें।', pinSaved: 'PIN सहेजा गया।', pinRemoved: 'PIN हटाया गया।',
+        restored: 'पुनर्स्थापन सफल।', badJson: 'गलत JSON फ़ाइल।',
+        today: 'आज', inDays: 'दिन में', left: 'दिन शेष', alertLbl: 'चेतावनी',
+        emiAlert: 'ऋण EMI चेतावनी', invAlert: 'निवेश चेतावनी', udharDue: 'उधार देय', remaining: 'बाकी',
+        payPrompt: 'कितनी राशि चुकता हुई (₹)?', clearConfirm: 'सारा डेटा साफ़ करें?'
+      },
+      hinglish: {
+        headerSub: 'Developer: <span class="bs-gold">B&amp;S</span> • Daily / Monthly / Yearly Ledger',
+        footerSub: 'Developed by <span class="bs-gold">B&amp;S</span> • Local Browser Storage',
+        waSummary: 'WhatsApp Summary', print: 'PDF / Print', csv: 'CSV', demo: 'Demo Data', clear: 'Data Saaf',
+        pDaily: 'Daily', pMonthly: 'Monthly', pYearly: 'Yearly', pAll: 'All Time',
+        lblDay: 'Din', lblMonth: 'Mahina', lblYear: 'Saal', lblAll: 'All Time',
+        income: 'Kul Aavak / Salary', expense: 'Kul Kharch', balance: 'Bachat / Shesh', hold: 'Hold', loanDue: 'Bakaya Udhar (Net)',
+        modeSummary: 'Mode Summary:', modeNote: 'Entries & CSV include mode',
+        tabEntries: 'Entries & Split', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
+        hEntries: 'Nayi Entry Jodein', save: 'Save', amount: 'Rashi (₹)', note: 'Vivran / Note',
+        types: { expense: 'Kharch (Expense)', income: 'Salary / Aavak', saving: 'Bachat (Saving)', hold: 'Hold' },
+        cats: { General: 'General', Rashan: 'Rashan', Petrol: 'Petrol', PPF: 'PPF', Emergency: 'Emergency', Investment: 'Investment', Family: 'Family' },
+        modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank / Card' },
+        hSplit: 'Ideal Saving Distribution (Sujhav)', baseSalary: 'Base Salary:', feedSalary: 'Salary feed karein',
+        splitPPF: 'PPF (20% sujhav)', splitEmerg: 'Emergency Fund (15% sujhav)', splitInv: 'Investment / MF (15% sujhav)',
+        entryHeads: ['Tareekh', 'Prakar', 'Category', 'Mode', 'Vivran', 'Rashi', 'Hatayein'], noEntries: 'Koi entry nahi.',
+        hUdhar: 'Partial Udhar (Lena / Dena)', uPerson: 'Naam / Vyakti', uLena: 'Lena hai', uDena: 'Dena hai', uTotal: 'Kul Rashi (₹)', addUdhar: 'Add Udhar',
+        udharHeads: ['Vyakti', 'Prakar', 'Kul', 'Paid', 'Baki', 'Due Date', 'Actions'], noUdhar: 'Koi udhar record nahi.', cleared: 'Cleared', payBtn: '+Paid',
+        hEmi: 'Loan EMI Tracker (3 din pehle Alert)', emiName: 'Loan Naam', emiAmt: 'EMI Rashi (₹)', emiDay: 'Har mahine ki tareekh (1-31)', addEmi: 'Add EMI',
+        emiHeads: ['Loan', 'EMI', 'Day', 'Start', 'Status', 'Delete'], noEmi: 'Koi EMI nahi.',
+        hInv: 'Investment Reminders (2 din pehle Alert)', invName: 'Investment Naam', invDay: 'Tareekh (1-31)', addInv: 'Add Reminder',
+        freqs: { monthly: 'Monthly', quarterly: 'Quarterly', halfyearly: 'Half-Yearly', yearly: 'Annually' },
+        invHeads: ['Investment', 'Rashi', 'Frequency', 'Day', 'Next / Status', 'Delete'], noInv: 'Koi Investment reminder nahi.',
+        hGraph: 'Income vs Saving vs Expenditure Comparison', gMonthly: 'Monthly Graph', gYearly: 'Yearly Graph', graphEmpty: 'Graph ke liye entries jodein.',
+        gLabels: ['Income', 'Saving', 'Expense'],
+        hBackup: 'JSON Backup / Restore & PIN Lock', exportJson: 'JSON Backup', restoreJson: 'JSON Restore',
+        newPin: 'Naya 4-ank PIN', savePin: 'PIN Save', removePin: 'PIN Hatayein',
+        lockSub: '4-ank ka PIN dalein', unlock: 'Unlock karein', wrongPin: 'Galat PIN.', pinErr: '4-ank ka PIN dalein.', pinSaved: 'PIN save hua.', pinRemoved: 'PIN hataya gaya.',
+        restored: 'Restore ho gaya.', badJson: 'Galat JSON file.',
+        today: 'Aaj', inDays: 'din mein', left: 'd left', alertLbl: 'Alert',
+        emiAlert: 'Loan EMI Alert', invAlert: 'Investment Alert', udharDue: 'Udhar Due', remaining: 'baki',
+        payPrompt: 'Kitni rashi paid hui (₹)?', clearConfirm: 'Sara data saaf karein?'
+      },
+      en: {
+        headerSub: 'Developer: <span class="bs-gold">B&amp;S</span> • Daily / Monthly / Yearly Ledger',
+        footerSub: 'Developed by <span class="bs-gold">B&amp;S</span> • Local Browser Storage',
+        waSummary: 'WhatsApp Summary', print: 'PDF / Print', csv: 'CSV', demo: 'Demo Data', clear: 'Clear Data',
+        pDaily: 'Daily', pMonthly: 'Monthly', pYearly: 'Yearly', pAll: 'All Time',
+        lblDay: 'Day', lblMonth: 'Month', lblYear: 'Year', lblAll: 'All Time',
+        income: 'Total Income / Salary', expense: 'Total Expense', balance: 'Savings / Balance', hold: 'Hold', loanDue: 'Net Udhar Due',
+        modeSummary: 'Mode Summary:', modeNote: 'Entries & CSV include mode',
+        tabEntries: 'Entries & Split', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
+        hEntries: 'Add New Entry', save: 'Save', amount: 'Amount (₹)', note: 'Note',
+        types: { expense: 'Expense', income: 'Income / Salary', saving: 'Saving', hold: 'Hold' },
+        cats: { General: 'General', Rashan: 'Grocery', Petrol: 'Fuel', PPF: 'PPF', Emergency: 'Emergency', Investment: 'Investment', Family: 'Family' },
+        modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank / Card' },
+        hSplit: 'Ideal Saving Distribution (Suggested)', baseSalary: 'Base Salary:', feedSalary: 'Add salary first',
+        splitPPF: 'PPF (20% suggested)', splitEmerg: 'Emergency Fund (15% suggested)', splitInv: 'Investment / MF (15% suggested)',
+        entryHeads: ['Date', 'Type', 'Category', 'Mode', 'Note', 'Amount', 'Delete'], noEntries: 'No entries yet.',
+        hUdhar: 'Partial Udhar (Receivable / Payable)', uPerson: 'Person Name', uLena: 'Receivable', uDena: 'Payable', uTotal: 'Total Amount (₹)', addUdhar: 'Add Udhar',
+        udharHeads: ['Person', 'Type', 'Total', 'Paid', 'Balance', 'Due Date', 'Actions'], noUdhar: 'No udhar records.', cleared: 'Cleared', payBtn: '+Paid',
+        hEmi: 'Loan EMI Tracker (3-Day Early Alert)', emiName: 'Loan Name', emiAmt: 'EMI Amount (₹)', emiDay: 'Monthly Day (1-31)', addEmi: 'Add EMI',
+        emiHeads: ['Loan', 'EMI', 'Day', 'Start', 'Status', 'Delete'], noEmi: 'No EMIs added.',
+        hInv: 'Investment Reminders (2-Day Early Alert)', invName: 'Investment Name', invDay: 'Day (1-31)', addInv: 'Add Reminder',
+        freqs: { monthly: 'Monthly', quarterly: 'Quarterly', halfyearly: 'Half-Yearly', yearly: 'Annually' },
+        invHeads: ['Investment', 'Amount', 'Frequency', 'Day', 'Next / Status', 'Delete'], noInv: 'No investment reminders.',
+        hGraph: 'Income vs Saving vs Expenditure Comparison', gMonthly: 'Monthly Graph', gYearly: 'Yearly Graph', graphEmpty: 'Add entries to view the graph.',
+        gLabels: ['Income', 'Saving', 'Expense'],
+        hBackup: 'JSON Backup / Restore & PIN Lock', exportJson: 'JSON Backup', restoreJson: 'JSON Restore',
+        newPin: 'New 4-digit PIN', savePin: 'Save PIN', removePin: 'Remove PIN',
+        lockSub: 'Enter 4-digit PIN', unlock: 'Unlock', wrongPin: 'Incorrect PIN.', pinErr: 'Enter a 4-digit PIN.', pinSaved: 'PIN saved.', pinRemoved: 'PIN removed.',
+        restored: 'Restore complete.', badJson: 'Invalid JSON file.',
+        today: 'Today', inDays: 'days left', left: 'd left', alertLbl: 'Alert',
+        emiAlert: 'Loan EMI Alert', invAlert: 'Investment Alert', udharDue: 'Udhar Due', remaining: 'due',
+        payPrompt: 'How much amount was paid (₹)?', clearConfirm: 'Clear all saved data?'
+      }
+    };
+
+    const FREQ_STEP = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 };
     const load = (k) => { try { const d = JSON.parse(localStorage.getItem(k)); return Array.isArray(d) ? d : []; } catch { return []; } };
     const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    let lang = localStorage.getItem(K.lang) || 'hi';
+    if (!I18N[lang]) lang = 'hi';
+    const t = (k) => (I18N[lang] && I18N[lang][k] !== undefined) ? I18N[lang][k] : I18N.hi[k];
 
     let entries = load(K.entries);
     let udharList = load(K.udhar);
@@ -439,6 +553,94 @@
     const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
     const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+
+    function applyLanguage() {
+      document.documentElement.lang = lang === 'en' ? 'en' : 'hi';
+      headerSub.innerHTML = t('headerSub');
+      footerSub.innerHTML = t('footerSub');
+      waSummaryBtn.textContent = t('waSummary');
+      printBtn.textContent = t('print');
+      csvBtn.textContent = t('csv');
+      demoBtn.textContent = t('demo');
+      clearBtn.textContent = t('clear');
+      pDailyBtn.textContent = t('pDaily');
+      pMonthlyBtn.textContent = t('pMonthly');
+      pYearlyBtn.textContent = t('pYearly');
+      pAllBtn.textContent = t('pAll');
+      lblIncome.textContent = t('income');
+      lblExpense.textContent = t('expense');
+      lblBalance.textContent = t('balance');
+      lblHold.textContent = t('hold');
+      lblLoanDue.textContent = t('loanDue');
+      lblModeSummary.textContent = t('modeSummary');
+      lblModeNote.textContent = t('modeNote');
+      tabEntriesBtn.textContent = t('tabEntries');
+      tabUdharBtn.textContent = t('tabUdhar');
+      tabEmiBtn.textContent = t('tabEmi');
+      tabInvBtn.textContent = t('tabInv');
+      tabGraphBtn.textContent = t('tabGraph');
+      tabBackupBtn.textContent = t('tabBackup');
+      hEntries.textContent = t('hEntries');
+      saveEntryBtn.textContent = t('save');
+      amount.placeholder = t('amount');
+      note.placeholder = t('note');
+      hSplit.textContent = t('hSplit');
+      lblSplitPPF.textContent = t('splitPPF');
+      lblSplitEmerg.textContent = t('splitEmerg');
+      lblSplitInv.textContent = t('splitInv');
+      hUdhar.textContent = t('hUdhar');
+      uPerson.placeholder = t('uPerson');
+      uTotal.placeholder = t('uTotal');
+      uNote.placeholder = t('note');
+      addUdharBtn.textContent = t('addUdhar');
+      hEmi.textContent = t('hEmi');
+      emiName.placeholder = t('emiName');
+      emiAmt.placeholder = t('emiAmt');
+      emiDay.placeholder = t('emiDay');
+      addEmiBtn.textContent = t('addEmi');
+      hInv.textContent = t('hInv');
+      invName.placeholder = t('invName');
+      invAmt.placeholder = t('amount');
+      invDay.placeholder = t('invDay');
+      addInvBtn.textContent = t('addInv');
+      hGraph.textContent = t('hGraph');
+      gMonthlyBtn.textContent = t('gMonthly');
+      gYearlyBtn.textContent = t('gYearly');
+      hBackup.textContent = t('hBackup');
+      exportJsonBtn.textContent = t('exportJson');
+      restoreText.textContent = t('restoreJson');
+      newPinInput.placeholder = t('newPin');
+      savePinBtn.textContent = t('savePin');
+      removePinBtn.textContent = t('removePin');
+      lockSub.textContent = t('lockSub');
+      unlockBtn.textContent = t('unlock');
+
+      const tv = type.value;
+      type.innerHTML = Object.entries(t('types')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      if (tv) type.value = tv;
+
+      const cv = category.value;
+      category.innerHTML = Object.entries(t('cats')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      if (cv) category.value = cv;
+
+      const mv = mode.value;
+      mode.innerHTML = Object.entries(t('modes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      if (mv) mode.value = mv;
+
+      const usv = uSide.value;
+      uSide.innerHTML = `<option value="lena">${esc(t('uLena'))}</option><option value="dena">${esc(t('uDena'))}</option>`;
+      if (usv) uSide.value = usv;
+
+      const fv = invFreq.value;
+      invFreq.innerHTML = Object.entries(t('freqs')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      if (fv) invFreq.value = fv;
+
+      const mkHead = (arr) => arr.map((h, i) => `<th${i === arr.length - 1 ? ' class="no-print"' : ''}>${esc(h)}</th>`).join('');
+      entryHeadRow.innerHTML = mkHead(t('entryHeads'));
+      udharHeadRow.innerHTML = mkHead(t('udharHeads'));
+      emiHeadRow.innerHTML = mkHead(t('emiHeads'));
+      invHeadRow.innerHTML = mkHead(t('invHeads'));
+    }
 
     function daysUntilMonthlyDay(dayNum) {
       const now = new Date();
@@ -454,21 +656,42 @@
       return Math.round((target - startToday) / 86400000);
     }
 
+    function daysUntilInvestment(inv) {
+      const freq = inv.freq || 'monthly';
+      if (freq === 'monthly') return daysUntilMonthlyDay(inv.day);
+      const step = FREQ_STEP[freq] || 12;
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [ry, rm] = (inv.refMonth || selMonth).split('-').map(Number);
+      let y = ry || now.getFullYear();
+      let m = rm ? rm - 1 : now.getMonth();
+      const clampDay = (yy, mm) => Math.min(Math.max(Number(inv.day) || 1, 1), new Date(yy, mm + 1, 0).getDate());
+      let target = new Date(y, m, clampDay(y, m));
+      while (target < startToday) {
+        m += step;
+        y += Math.floor(m / 12);
+        m = ((m % 12) + 12) % 12;
+        target = new Date(y, m, clampDay(y, m));
+      }
+      return Math.round((target - startToday) / 86400000);
+    }
+
     function renderAlerts() {
       const box = document.getElementById('alertsBox');
       const items = [];
       emis.forEach(e => {
         const d = daysUntilMonthlyDay(e.day);
-        if (d <= 3) items.push(`<div class="alert"><strong>Loan EMI Alert (${d === 0 ? 'आज' : d + ' दिन में'}):</strong> ${esc(e.name)} — ${inr(e.amount)} (Day ${e.day})</div>`);
+        if (d <= 3) items.push(`<div class="alert"><strong>${t('emiAlert')} (${d === 0 ? t('today') : d + ' ' + t('inDays')}):</strong> ${esc(e.name)} — ${inr(e.amount)} (Day ${e.day})</div>`);
       });
       invs.forEach(i => {
-        const d = daysUntilMonthlyDay(i.day);
-        if (d <= 2) items.push(`<div class="alert"><strong>Investment Alert (${d === 0 ? 'आज' : d + ' दिन में'}):</strong> ${esc(i.name)} — ${inr(i.amount)} (Day ${i.day})</div>`);
+        const d = daysUntilInvestment(i);
+        const fl = t('freqs')[i.freq || 'monthly'] || 'Monthly';
+        if (d <= 2) items.push(`<div class="alert"><strong>${t('invAlert')} (${d === 0 ? t('today') : d + ' ' + t('inDays')}):</strong> ${esc(i.name)} [${esc(fl)}] — ${inr(i.amount)} (Day ${i.day})</div>`);
       });
       udharList.forEach(u => {
         const rem = Math.max(0, Number(u.total) - Number(u.paid || 0));
         if (rem > 0 && u.due <= todayStr) {
-          items.push(`<div class="alert"><strong>Udhar Due:</strong> ${esc(u.person)} (${u.side === 'lena' ? 'लेना' : 'देना'}) — बाकी ${inr(rem)} (Due: ${esc(u.due)})</div>`);
+          items.push(`<div class="alert"><strong>${t('udharDue')}:</strong> ${esc(u.person)} (${u.side === 'lena' ? t('uLena') : t('uDena')}) — ${t('remaining')} ${inr(rem)} (Due: ${esc(u.due)})</div>`);
         }
       });
       box.innerHTML = items.join('');
@@ -499,15 +722,16 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (!keys.length) {
         ctx.fillStyle = '#94a3b8'; ctx.font = '16px system-ui';
-        ctx.fillText('Graph ke liye entries jodein.', 24, 50); return;
+        ctx.fillText(t('graphEmpty'), 24, 50); return;
       }
       const maxVal = Math.max(1, ...keys.flatMap(k => [map.get(k).inc, map.get(k).sav, map.get(k).exp]));
       const pad = 42, baseY = 240, hMax = 180;
       const slotW = (canvas.width - pad * 2) / keys.length;
+      const gl = t('gLabels');
 
-      [['Income', '#10b981'], ['Saving', '#38bdf8'], ['Expense', '#f43f5e']].forEach(([lbl, col], idx) => {
-        ctx.fillStyle = col; ctx.fillRect(pad + idx * 110, 14, 14, 14);
-        ctx.fillStyle = '#f8fafc'; ctx.font = '13px system-ui'; ctx.fillText(lbl, pad + idx * 110 + 20, 26);
+      [[gl[0], '#10b981'], [gl[1], '#38bdf8'], [gl[2], '#f43f5e']].forEach(([lbl, col], idx) => {
+        ctx.fillStyle = col; ctx.fillRect(pad + idx * 115, 14, 14, 14);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '13px system-ui'; ctx.fillText(lbl, pad + idx * 115 + 20, 26);
       });
 
       keys.forEach((k, i) => {
@@ -526,12 +750,13 @@
     }
 
     function render() {
+      applyLanguage();
       document.querySelectorAll('.period-btn').forEach(b => b.classList.toggle('active', b.dataset.period === period));
       document.getElementById('dayPicker').classList.toggle('hidden', period !== 'daily');
       document.getElementById('monthPicker').classList.toggle('hidden', period !== 'monthly');
       document.getElementById('yearPicker').classList.toggle('hidden', period !== 'yearly');
       document.getElementById('periodLabel').textContent =
-        period === 'daily' ? `Din: ${selDay}` : period === 'monthly' ? `Mahina: ${selMonth}` : period === 'yearly' ? `Saal: ${selYear}` : 'All Time';
+        period === 'daily' ? `${t('lblDay')}: ${selDay}` : period === 'monthly' ? `${t('lblMonth')}: ${selMonth}` : period === 'yearly' ? `${t('lblYear')}: ${selYear}` : t('lblAll');
 
       const yrs = new Set([selYear, String(new Date().getFullYear())]);
       entries.forEach(e => e.date && yrs.add(e.date.slice(0, 4)));
@@ -558,67 +783,76 @@
         return acc + (u.side === 'lena' ? rem : -rem);
       }, 0);
 
-      document.getElementById('sumIncome').textContent = inr(inc);
-      document.getElementById('sumExpense').textContent = inr(exp);
-      document.getElementById('sumBalance').textContent = inr(inc - exp - sav);
-      document.getElementById('sumHold').textContent = inr(hold);
-      document.getElementById('sumLoanDue').textContent = (netLoan < 0 ? '-' : '') + inr(Math.abs(netLoan));
-      document.getElementById('modeSummaryText').textContent =
-        `UPI ${inr(modeTotals.UPI)} • Cash ${inr(modeTotals.Cash)} • Bank ${inr(modeTotals.Bank)}`;
+      sumIncome.textContent = inr(inc);
+      sumExpense.textContent = inr(exp);
+      sumBalance.textContent = inr(inc - exp - sav);
+      sumHold.textContent = inr(hold);
+      sumLoanDue.textContent = (netLoan < 0 ? '-' : '') + inr(Math.abs(netLoan));
+      modeSummaryText.textContent = `UPI ${inr(modeTotals.UPI)} • Cash ${inr(modeTotals.Cash)} • Bank ${inr(modeTotals.Bank)}`;
 
-      document.getElementById('salaryBaseText').textContent = inc ? `Base Salary: ${inr(inc)}` : 'Salary feed karein';
-      document.getElementById('splitPPF').textContent = inr(inc * 0.20);
-      document.getElementById('splitEmerg').textContent = inr(inc * 0.15);
-      document.getElementById('splitInv').textContent = inr(inc * 0.15);
+      salaryBaseText.textContent = inc ? `${t('baseSalary')} ${inr(inc)}` : t('feedSalary');
+      splitPPF.textContent = inr(inc * 0.20);
+      splitEmerg.textContent = inr(inc * 0.15);
+      splitInv.textContent = inr(inc * 0.15);
 
-      document.getElementById('entryTableBody').innerHTML = list.length
+      const typeLbls = t('types');
+      const catLbls = t('cats');
+      const modeLbls = t('modes');
+      entryTableBody.innerHTML = list.length
         ? [...list].sort((a, b) => b.date.localeCompare(a.date)).map(e => `
           <tr>
-            <td>${esc(e.date)}</td><td><span class="badge">${esc(TYPE_LBL[e.type] || e.type)}</span></td>
-            <td>${esc(e.category)}</td><td><span class="badge">${esc(e.mode || 'UPI')}</span></td>
-            <td>${esc(e.note || '-')}</td><td><strong>${inr(e.amount)}</strong></td>
+            <td>${esc(e.date)}</td>
+            <td><span class="badge">${esc(typeLbls[e.type] || e.type)}</span></td>
+            <td>${esc(catLbls[e.category] || e.category)}</td>
+            <td><span class="badge">${esc(modeLbls[e.mode || 'UPI'] || e.mode || 'UPI')}</span></td>
+            <td>${esc(e.note || '-')}</td>
+            <td><strong>${inr(e.amount)}</strong></td>
             <td class="no-print"><button class="danger" onclick="delEntry('${e.id}')">✕</button></td>
           </tr>`).join('')
-        : '<tr><td colspan="7" class="sub">कोई एंट्री नहीं।</td></tr>';
+        : `<tr><td colspan="7" class="sub">${esc(t('noEntries'))}</td></tr>`;
 
-      document.getElementById('udharBody').innerHTML = udharList.length
+      udharBody.innerHTML = udharList.length
         ? udharList.map(u => {
           const rem = Math.max(0, Number(u.total) - Number(u.paid || 0));
-          const msg = encodeURIComponent(`Namaste ${u.person}, Hisab-Kitab reminder: ${u.side === 'lena' ? 'aapka baki' : 'mera baki'} ${inr(rem)} (Due: ${u.due}).`);
+          const msg = encodeURIComponent(`Namaste ${u.person}, Hisab-Kitab reminder: ${u.side === 'lena' ? t('uLena') : t('uDena')} ${inr(rem)} (Due: ${u.due}).`);
           return `<tr>
-            <td>${esc(u.person)}</td><td>${u.side === 'lena' ? 'लेना' : 'देना'}</td>
+            <td>${esc(u.person)}</td><td>${esc(u.side === 'lena' ? t('uLena') : t('uDena'))}</td>
             <td>${inr(u.total)}</td><td>${inr(u.paid || 0)}</td><td class="orange"><strong>${inr(rem)}</strong></td>
             <td>${esc(u.due)}</td>
             <td class="no-print row">
-              ${rem > 0 ? `<button onclick="payPartial('${u.id}')">+Paid</button>` : '<span class="green">Cleared</span>'}
+              ${rem > 0 ? `<button onclick="payPartial('${u.id}')">${esc(t('payBtn'))}</button>` : `<span class="green">${esc(t('cleared'))}</span>`}
               <a class="wa" style="padding:6px 9px;border-radius:8px;font-size:0.8rem;" target="_blank" href="https://wa.me/?text=${msg}">WA</a>
               <button class="danger" onclick="delUdhar('${u.id}')">✕</button>
             </td>
           </tr>`;
         }).join('')
-        : '<tr><td colspan="7" class="sub">कोई उधार रिकॉर्ड नहीं।</td></tr>';
+        : `<tr><td colspan="7" class="sub">${esc(t('noUdhar'))}</td></tr>`;
 
-      document.getElementById('emiBody').innerHTML = emis.length
+      emiBody.innerHTML = emis.length
         ? emis.map(e => {
           const d = daysUntilMonthlyDay(e.day);
           return `<tr>
             <td>${esc(e.name)}</td><td><strong>${inr(e.amount)}</strong></td><td>${e.day}</td><td>${esc(e.start)}</td>
-            <td>${d <= 3 ? `<span class="sky">Alert (${d}d)</span>` : `${d}d left`}</td>
+            <td>${d <= 3 ? `<span class="sky">${t('alertLbl')} (${d}d)</span>` : `${d}${t('left')}`}</td>
             <td class="no-print"><button class="danger" onclick="delEmi('${e.id}')">✕</button></td>
           </tr>`;
         }).join('')
-        : '<tr><td colspan="6" class="sub">कोई EMI नहीं।</td></tr>';
+        : `<tr><td colspan="6" class="sub">${esc(t('noEmi'))}</td></tr>`;
 
-      document.getElementById('invBody').innerHTML = invs.length
+      const fLbls = t('freqs');
+      invBody.innerHTML = invs.length
         ? invs.map(i => {
-          const d = daysUntilMonthlyDay(i.day);
+          const d = daysUntilInvestment(i);
+          const f = i.freq || 'monthly';
           return `<tr>
-            <td>${esc(i.name)}</td><td><strong>${inr(i.amount)}</strong></td><td>${i.day}</td>
-            <td>${d <= 2 ? `<span class="sky">Alert (${d}d)</span>` : `${d}d left`}</td>
+            <td>${esc(i.name)}</td><td><strong>${inr(i.amount)}</strong></td>
+            <td><span class="badge">${esc(fLbls[f] || f)}</span></td>
+            <td>${i.day}${f !== 'monthly' && i.refMonth ? ` (${esc(i.refMonth)})` : ''}</td>
+            <td>${d <= 2 ? `<span class="sky">${t('alertLbl')} (${d}d)</span>` : `${d}${t('left')}`}</td>
             <td class="no-print"><button class="danger" onclick="delInv('${i.id}')">✕</button></td>
           </tr>`;
         }).join('')
-        : '<tr><td colspan="5" class="sub">कोई Investment reminder नहीं।</td></tr>';
+        : `<tr><td colspan="6" class="sub">${esc(t('noInv'))}</td></tr>`;
 
       renderAlerts();
       renderGraph();
@@ -629,16 +863,23 @@
     window.delEmi = (id) => { emis = emis.filter(x => x.id !== id); save(K.emis, emis); render(); };
     window.delInv = (id) => { invs = invs.filter(x => x.id !== id); save(K.invs, invs); render(); };
     window.payPartial = (id) => {
-      const val = parseFloat(prompt('Kitni rashi paid hui (₹)?'));
+      const val = parseFloat(prompt(t('payPrompt')));
       if (Number.isNaN(val) || val <= 0) return;
       udharList = udharList.map(u => u.id === id ? { ...u, paid: Math.min(Number(u.total), Number(u.paid || 0) + val) } : u);
       save(K.udhar, udharList); render();
     };
 
+    langSelect.value = lang;
+    langSelect.onchange = () => {
+      lang = langSelect.value;
+      localStorage.setItem(K.lang, lang);
+      render();
+    };
+
     document.querySelectorAll('.period-btn').forEach(b => b.onclick = () => { period = b.dataset.period; render(); });
-    document.getElementById('dayPicker').onchange = (e) => { if (e.target.value) { selDay = e.target.value; selMonth = selDay.slice(0,7); selYear = selDay.slice(0,4); render(); } };
-    document.getElementById('monthPicker').onchange = (e) => { if (e.target.value) { selMonth = e.target.value; selYear = selMonth.slice(0,4); render(); } };
-    document.getElementById('yearPicker').onchange = (e) => { selYear = e.target.value; render(); };
+    dayPicker.onchange = (e) => { if (e.target.value) { selDay = e.target.value; selMonth = selDay.slice(0,7); selYear = selDay.slice(0,4); render(); } };
+    monthPicker.onchange = (e) => { if (e.target.value) { selMonth = e.target.value; selYear = selMonth.slice(0,4); render(); } };
+    yearPicker.onchange = (e) => { selYear = e.target.value; render(); };
 
     document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
       document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
@@ -649,7 +890,7 @@
       if (b.dataset.tab === 'graphTab') renderGraph();
     });
 
-    document.getElementById('entryForm').onsubmit = (e) => {
+    entryForm.onsubmit = (e) => {
       e.preventDefault();
       entries.push({
         id: uid(), type: type.value, category: category.value, mode: mode.value,
@@ -658,33 +899,36 @@
       save(K.entries, entries); amount.value = ''; note.value = ''; render();
     };
 
-    document.getElementById('udharForm').onsubmit = (e) => {
+    udharForm.onsubmit = (e) => {
       e.preventDefault();
       udharList.push({ id: uid(), person: uPerson.value.trim(), side: uSide.value, total: parseFloat(uTotal.value), paid: 0, due: uDue.value, note: uNote.value.trim() });
       save(K.udhar, udharList); e.target.reset(); render();
     };
 
-    document.getElementById('emiForm').onsubmit = (e) => {
+    emiForm.onsubmit = (e) => {
       e.preventDefault();
       emis.push({ id: uid(), name: emiName.value.trim(), amount: parseFloat(emiAmt.value), day: Number(emiDay.value), start: emiStart.value });
       save(K.emis, emis); e.target.reset(); render();
     };
 
-    document.getElementById('invForm').onsubmit = (e) => {
+    invForm.onsubmit = (e) => {
       e.preventDefault();
-      invs.push({ id: uid(), name: invName.value.trim(), amount: parseFloat(invAmt.value), day: Number(invDay.value) });
-      save(K.invs, invs); e.target.reset(); render();
+      invs.push({
+        id: uid(), name: invName.value.trim(), amount: parseFloat(invAmt.value),
+        freq: invFreq.value, day: Number(invDay.value), refMonth: invMonth.value || selMonth
+      });
+      save(K.invs, invs); e.target.reset(); invMonth.value = selMonth; render();
     };
 
-    document.getElementById('gMonthlyBtn').onclick = () => { graphMode = 'monthly'; gMonthlyBtn.classList.add('primary'); gYearlyBtn.classList.remove('primary'); renderGraph(); };
-    document.getElementById('gYearlyBtn').onclick = () => { graphMode = 'yearly'; gYearlyBtn.classList.add('primary'); gMonthlyBtn.classList.remove('primary'); renderGraph(); };
+    gMonthlyBtn.onclick = () => { graphMode = 'monthly'; gMonthlyBtn.classList.add('primary'); gYearlyBtn.classList.remove('primary'); renderGraph(); };
+    gYearlyBtn.onclick = () => { graphMode = 'yearly'; gYearlyBtn.classList.add('primary'); gMonthlyBtn.classList.remove('primary'); renderGraph(); };
 
-    document.getElementById('waSummaryBtn').onclick = () => {
-      const txt = `Hisab-Kitab (${document.getElementById('periodLabel').textContent}) - B&S\nIncome: ${sumIncome.textContent}\nExpense: ${sumExpense.textContent}\nSaving/Balance: ${sumBalance.textContent}\nHold: ${sumHold.textContent}\nNet Udhar: ${sumLoanDue.textContent}\n${document.getElementById('modeSummaryText').textContent}`;
+    waSummaryBtn.onclick = () => {
+      const txt = `Hisab-Kitab (${periodLabel.textContent}) - B&S\n${t('income')}: ${sumIncome.textContent}\n${t('expense')}: ${sumExpense.textContent}\n${t('balance')}: ${sumBalance.textContent}\n${t('hold')}: ${sumHold.textContent}\n${t('loanDue')}: ${sumLoanDue.textContent}\n${modeSummaryText.textContent}`;
       window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
     };
 
-    document.getElementById('demoBtn').onclick = () => {
+    demoBtn.onclick = () => {
       entries = [
         { id: uid(), type: 'income', category: 'General', mode: 'Bank', amount: 55000, date: `${selMonth}-01`, note: 'Salary' },
         { id: uid(), type: 'saving', category: 'PPF', mode: 'Bank', amount: 11000, date: `${selMonth}-03`, note: 'PPF Deposit (20%)' },
@@ -696,38 +940,41 @@
         { id: uid(), person: 'Amit', side: 'dena', total: 1500, paid: 0, due: todayStr, note: 'Return pending' }
       ];
       emis = [{ id: uid(), name: 'Home Loan EMI', amount: 14500, day: Math.min(28, new Date().getDate() + 2), start: selMonth }];
-      invs = [{ id: uid(), name: 'Mutual Fund SIP', amount: 6000, day: Math.min(28, new Date().getDate() + 1) }];
+      invs = [
+        { id: uid(), name: 'Mutual Fund SIP', amount: 6000, freq: 'monthly', day: Math.min(28, new Date().getDate() + 1), refMonth: selMonth },
+        { id: uid(), name: 'PPF Annual', amount: 50000, freq: 'yearly', day: 1, refMonth: `${new Date().getFullYear()}-04` }
+      ];
       save(K.entries, entries); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
     };
 
-    document.getElementById('clearBtn').onclick = () => {
-      if (!confirm('सारा डेटा साफ़ करें?')) return;
+    clearBtn.onclick = () => {
+      if (!confirm(t('clearConfirm'))) return;
       entries = []; udharList = []; emis = []; invs = [];
       save(K.entries, entries); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
     };
 
-    document.getElementById('printBtn').onclick = () => window.print();
-    document.getElementById('csvBtn').onclick = () => {
+    printBtn.onclick = () => window.print();
+    csvBtn.onclick = () => {
       const rows = [['Date','Type','Category','Mode','Note','Amount'], ...entries.map(e => [e.date, e.type, e.category, e.mode || 'UPI', `"${(e.note||'').replace(/"/g,'""')}"`, e.amount])];
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')], { type: 'text/csv' }));
       a.download = 'hisab-kitab-bs.csv'; a.click();
     };
 
-    document.getElementById('exportJsonBtn').onclick = () => {
+    exportJsonBtn.onclick = () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries, udharList, emis, invs }, null, 2)], { type: 'application/json' }));
       a.download = 'hisab-kitab-bs-backup.json'; a.click();
     };
 
-    document.getElementById('importJsonInput').onchange = async (ev) => {
+    importJsonInput.onchange = async (ev) => {
       const f = ev.target.files?.[0]; if (!f) return;
       try {
         const d = JSON.parse(await f.text());
         entries = d.entries || []; udharList = d.udharList || []; emis = d.emis || []; invs = d.invs || [];
         save(K.entries, entries); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs);
-        backupMsg.textContent = 'Restore हो गया।'; render();
-      } catch { backupMsg.textContent = 'गलत JSON फ़ाइल।'; }
+        backupMsg.textContent = t('restored'); render();
+      } catch { backupMsg.textContent = t('badJson'); }
       ev.target.value = '';
     };
 
@@ -739,21 +986,21 @@
     }
     savePinBtn.onclick = () => {
       const p = newPinInput.value.trim();
-      if (!/^\d{4}$/.test(p)) { backupMsg.textContent = '4-अंक का PIN डालें।'; return; }
-      localStorage.setItem(K.pin, p); newPinInput.value = ''; backupMsg.textContent = 'PIN सेव हुआ।';
+      if (!/^\d{4}$/.test(p)) { backupMsg.textContent = t('pinErr'); return; }
+      localStorage.setItem(K.pin, p); newPinInput.value = ''; backupMsg.textContent = t('pinSaved');
     };
-    removePinBtn.onclick = () => { localStorage.removeItem(K.pin); backupMsg.textContent = 'PIN हटाया गया।'; };
+    removePinBtn.onclick = () => { localStorage.removeItem(K.pin); backupMsg.textContent = t('pinRemoved'); };
     unlockBtn.onclick = () => {
       if (!getPin() || pinInput.value.trim() === getPin()) {
         pinInput.value = ''; lockMsg.textContent = ''; lockScreen.classList.add('hidden'); lockScreen.setAttribute('aria-hidden', 'true');
-      } else lockMsg.textContent = 'गलत PIN।';
+      } else lockMsg.textContent = t('wrongPin');
     };
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
-    date.value = selDay; dayPicker.value = selDay; monthPicker.value = selMonth;
+    date.value = selDay; dayPicker.value = selDay; monthPicker.value = selMonth; invMonth.value = selMonth;
     initLock(); render();
   </script>
 </body>
