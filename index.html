@@ -681,7 +681,7 @@
     const CAT_LABELS = Object.values(TYPE_CATEGORIES).flat().reduce((acc, o) => {
       acc[o.value] = o.label;
       return acc;
-    }, { Investment: 'Mutual Fund' });
+    }, { Investment: 'Mutual Fund', Refund: 'Prior Recovery' });
 
     const I18N = {
       hi: {
@@ -694,7 +694,7 @@
         modeSummary: 'माध्यम सारांश:',
         tabEntries: 'एंट्री व वितरण', tabShopping: 'शॉपिंग लिस्ट', tabUdhar: 'किस्तवार उधार', tabEmi: 'ऋण EMI (3 दिन)', tabInv: 'निवेश अलर्ट (2 दिन)', tabGraph: 'तुलनात्मक ग्राफ़', tabBackup: 'बैकअप व लॉक',
         hEntries: 'नई एंट्री जोड़ें', save: 'सहेजें', amount: 'राशि (₹)', note: 'विवरण',
-        types: { expense: 'Expense', income: 'Salary / Income', saving: 'Saving / Investment', hold: 'Hold' },
+        types: { expense: 'Expense', income: 'Salary / Income', saving: 'Saving / Investment', hold: 'Hold', recovery: 'Prior Recovery' },
         modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank' },
         sources: { salary: 'Salary / Pocket', hold: 'Hold / Reserve', prior: 'Prior Cash / Buffer' },
         hSplit: 'आदर्श बचत वितरण (सुझाव)', baseSalary: 'आधार वेतन:', feedSalary: 'वेतन दर्ज करें',
@@ -743,7 +743,7 @@
         modeSummary: 'Mode Summary:',
         tabEntries: 'Entries & Split', tabShopping: 'Shopping List', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
         hEntries: 'Nayi Entry Jodein', save: 'Save', amount: 'Rashi (₹)', note: 'Vivran / Note',
-        types: { expense: 'Expense', income: 'Salary / Income', saving: 'Saving / Investment', hold: 'Hold' },
+        types: { expense: 'Expense', income: 'Salary / Income', saving: 'Saving / Investment', hold: 'Hold', recovery: 'Prior Recovery' },
         modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank' },
         sources: { salary: 'Salary / Pocket', hold: 'Hold / Reserve', prior: 'Prior Cash / Buffer' },
         hSplit: 'Ideal Saving Distribution (Sujhav)', baseSalary: 'Base Salary:', feedSalary: 'Salary feed karein',
@@ -792,7 +792,7 @@
         modeSummary: 'Mode Summary:',
         tabEntries: 'Entries & Split', tabShopping: 'Shopping List', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
         hEntries: 'Add New Entry', save: 'Save', amount: 'Amount (₹)', note: 'Note',
-        types: { expense: 'Expense', income: 'Salary / Income', saving: 'Saving / Investment', hold: 'Hold' },
+        types: { expense: 'Expense', income: 'Salary / Income', saving: 'Saving / Investment', hold: 'Hold', recovery: 'Prior Recovery' },
         modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank' },
         sources: { salary: 'Salary / Pocket', hold: 'Hold / Reserve', prior: 'Prior Cash / Buffer' },
         hSplit: 'Ideal Saving Distribution (Suggested)', baseSalary: 'Base Salary:', feedSalary: 'Add salary first',
@@ -985,8 +985,9 @@
 
       const tv = type.value;
       const cv = category.value;
-      type.innerHTML = Object.entries(t('types')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
-      if (tv) type.value = tv;
+      const formTypes = { expense: t('types').expense, income: t('types').income, saving: t('types').saving, hold: t('types').hold };
+      type.innerHTML = Object.entries(formTypes).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      if (tv && formTypes[tv]) type.value = tv;
       syncCategoryDropdown(type.value, cv);
 
       const modeOpts = Object.entries(t('modes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
@@ -1202,11 +1203,12 @@
       document.getElementById('yearPicker').value = selYear;
 
       const list = filterEntries();
-      let inc = 0, exp = 0, sav = 0, hold = 0;
+      let inc = 0, priorRec = 0, exp = 0, sav = 0, hold = 0;
       const modeTotals = { UPI: 0, Cash: 0, Bank: 0 };
       list.forEach(e => {
         const a = Number(e.amount) || 0;
         if (e.type === 'income') inc += a;
+        if (e.type === 'recovery') priorRec += a;
         if (e.type === 'expense') exp += a;
         if (e.type === 'saving') sav += a;
         if (e.type === 'hold') hold += a;
@@ -1234,7 +1236,8 @@
 
       const rhs = exp + sav + hold + udharSalaryUnpaid + freeBalance;
       const ok = Math.abs(inc - rhs) < 1;
-      checkStripText.textContent = `Check: ${inr(inc)} = ${inr(rhs)} (${ok ? 'OK' : 'Mismatch'}) • Salary Udhar: ${inr(udharSalaryUnpaid)}`;
+      checkStripText.textContent =
+        `Check: ${inr(inc)} = ${inr(rhs)} (${ok ? 'OK' : 'Mismatch'}) • Salary Udhar: ${inr(udharSalaryUnpaid)} • Prior Rec: ${inr(priorRec)}`;
 
       salaryBaseText.textContent = inc ? `${t('baseSalary')} ${inr(inc)}` : t('feedSalary');
       splitPPF.textContent = inr(inc * 0.20);
@@ -1404,13 +1407,16 @@
       if (u.side === 'lena') {
         if (src === 'hold') {
           entries.push({ id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: pay, date: todayStr, note: `Udhar Returned to Hold: ${u.person}` });
-        } else {
-          entries.push({ id: uid(), type: 'income', category: 'Refund', mode: src === 'prior' ? 'Cash' : 'UPI', amount: pay, date: todayStr, note: `${src === 'prior' ? 'Prior ' : ''}Udhar Recovered: ${u.person}` });
+          save(K.entries, entries);
+        } else if (src === 'prior') {
+          entries.push({ id: uid(), type: 'recovery', source: 'prior', category: 'Refund', mode: 'Cash', amount: pay, date: todayStr, note: `Prior Udhar Recovered: ${u.person}` });
+          save(K.entries, entries);
         }
+        // src === 'salary': udhar.paid badhne se udharSalaryUnpaid ghatega; income/recovery mein kuch add nahi
       } else {
         entries.push({ id: uid(), type: 'expense', category: 'General', mode: 'UPI', amount: pay, date: todayStr, note: `Udhar Paid: ${u.person}` });
+        save(K.entries, entries);
       }
-      save(K.entries, entries);
       render();
     };
 
@@ -1546,22 +1552,14 @@
 
     demoBtn.onclick = () => {
       entries = [
-        { id: uid(), type: 'income', category: 'Salary', mode: 'Bank', amount: 30000, date: `${selMonth}-01`, note: 'Salary' },
-        { id: uid(), type: 'saving', category: 'PPF', mode: 'UPI', amount: 6000, date: `${selMonth}-03`, note: 'PPF' },
-        { id: uid(), type: 'saving', category: 'MutualFund', mode: 'UPI', amount: 4500, date: `${selMonth}-03`, note: 'Mutual Fund' },
-        { id: uid(), type: 'expense', category: 'EMI', mode: 'UPI', amount: 5385, date: `${selMonth}-05`, note: 'Loan EMI' },
-        { id: uid(), type: 'expense', category: 'SchoolFees', mode: 'UPI', amount: 5000, date: `${selMonth}-05`, note: 'School Fees' },
-        { id: uid(), type: 'expense', category: 'Rashan', mode: 'UPI', amount: 415, date: `${selMonth}-06`, note: 'Rashan & Sabji' },
-        { id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: 4500, date: `${selMonth}-07`, note: '15% Emergency Reserve' }
+        { id: uid(), type: 'income', category: 'Salary', mode: 'Bank', amount: 10000, date: `${selMonth}-01`, note: 'Salary' },
+        { id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: 1500, date: `${selMonth}-02`, note: 'Emergency Reserve' }
       ];
-      shoppingList = [
-        { id: uid(), type: 'kirana', name: 'Aata', qty: '10 kg', est: 420, done: false },
-        { id: uid(), type: 'sabji', name: 'Tamatar', qty: '1 kg', est: 40, done: true }
-      ];
-      bills = [{ id: 'BILL-DEMO-1', date: `${selMonth}-06`, mode: 'UPI', total: 415, items: [{ type: 'kirana', name: 'Rashan & Sabji', qty: '1 set', amount: 415 }] }];
-      udharList = [{ id: uid(), person: 'Rahul', side: 'lena', source: 'prior', total: 4000, paid: 0, due: todayStr, note: 'Prior cash udhar' }];
-      emis = [{ id: uid(), name: 'Home Loan EMI', amount: 5385, day: Math.min(28, new Date().getDate() + 2), start: selMonth }];
-      invs = [{ id: uid(), name: 'Mutual Fund SIP', amount: 4500, freq: 'monthly', day: Math.min(28, new Date().getDate() + 1), refMonth: selMonth }];
+      shoppingList = [];
+      bills = [];
+      udharList = [{ id: uid(), person: 'Rahul', side: 'lena', source: 'salary', total: 2000, paid: 0, due: todayStr, note: 'Salary udhar' }];
+      emis = [];
+      invs = [];
       save(K.entries, entries); save(K.shopping, shoppingList); save(K.bills, bills); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
     };
 
