@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#070d19" />
   <meta property="og:title" content="Hisab-Kitab — B&amp;S" />
-  <meta property="og:description" content="Daily, Monthly aur Yearly budget, hold, partial udhar, EMI/Investment alerts, Shopping List aur Two-Way Bill Link" />
+  <meta property="og:description" content="Daily, Monthly aur Yearly budget, hold, partial udhar, EMI/Investment alerts, Shopping List, Bill Receipt aur Two-Way Bill Link" />
   <meta property="og:image" content="https://bs-creates.github.io/Budget-app/icon-512.png" />
   <style>
     :root {
@@ -166,7 +166,7 @@
     .msg { margin-top: 8px; font-size: 0.88rem; color: var(--accent); }
     .print-only-header { display: none; }
     @media print {
-      .no-print, .alerts, #entryForm, #shoppingForm, .split-box, .modal-backdrop { display: none !important; }
+      .no-print, .alerts, #entryForm, #shoppingForm, #savedBillsBox, .split-box, .modal-backdrop:not(.printing-receipt) { display: none !important; }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
@@ -177,7 +177,7 @@
       @page { margin: 10mm; }
       body { background: #fff !important; color: #0f172a !important; }
       .wrap { padding: 0 !important; }
-      .card, .period-bar, .mode-strip, header, footer {
+      .card, .period-bar, .mode-strip, header, footer, .modal-box {
         background: #fff !important;
         color: #0f172a !important;
         border-color: #cbd5e1 !important;
@@ -203,6 +203,8 @@
       body.print-shopping .wrap > :not(header):not(footer):not(#shoppingTab) { display: none !important; }
       body.print-shopping #shoppingTab { display: block !important; }
       body.print-shopping .print-only-header { display: block !important; margin-bottom: 8px; font-weight: 700; }
+      body.print-receipt .wrap { display: none !important; }
+      body.print-receipt #billReceiptModal { position: static !important; background: #fff !important; padding: 0 !important; }
       footer { page-break-after: avoid; }
     }
   </style>
@@ -287,6 +289,32 @@
       <div class="row" style="justify-content:flex-end;">
         <button type="button" id="cancelConfirmShopBtn">रद्द करें</button>
         <button type="button" class="primary" id="doConfirmShopBtn">कन्फ़र्म और खर्च में जोड़ें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Bill Receipt Modal -->
+  <div id="billReceiptModal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-box">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <h3 id="receiptTitle" style="margin:0;">Bill Receipt</h3>
+        <span id="receiptIdBadge" class="badge"></span>
+      </div>
+      <div id="receiptMeta" class="sub" style="margin-bottom:10px;"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr id="receiptHeadRow"></tr>
+          </thead>
+          <tbody id="receiptBody"></tbody>
+        </table>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-top:12px;">
+        <strong id="receiptTotal" class="sky">Total: ₹0</strong>
+        <div class="row no-print">
+          <button type="button" id="printReceiptBtn">Print</button>
+          <button type="button" id="closeReceiptBtn" class="primary">Close</button>
+        </div>
       </div>
     </div>
   </div>
@@ -504,6 +532,16 @@
           <tbody id="shoppingBody"></tbody>
         </table>
       </div>
+
+      <div id="savedBillsBox" class="split-box" style="margin-top:14px;">
+        <strong id="hSavedBills">Saved Bills (Separate History)</strong>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr id="billsHeadRow"></tr></thead>
+            <tbody id="savedBillsBody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section id="udharTab" class="card hidden">
@@ -601,6 +639,7 @@
     const K = {
       entries: 'hk_bs_entries_v1',
       shopping: 'hk_bs_shopping_v1',
+      bills: 'hk_bs_bills_v1',
       udhar: 'hk_bs_udhar_v1',
       emis: 'hk_bs_emis_v1',
       invs: 'hk_bs_invs_v1',
@@ -632,6 +671,9 @@
         sName: 'सामान (जैसे: आटा, टमाटर)', sQty: 'मात्रा (जैसे: 5 kg)', sEst: 'अनुमानित ₹', sAdd: 'जोड़ें',
         shopHeads: ['लिया', 'लिस्ट', 'सामान', 'मात्रा', 'बिल ₹', 'एडिट', 'हटाएँ'], noShop: 'लिस्ट खाली है।',
         shopItems: 'सामान', shopEst: 'बिल कुल', shopDone: 'खरीदा',
+        hSavedBills: 'सहेजे गए बिल (अलग-अलग हिस्ट्री)',
+        billsHeads: ['बिल ID', 'तारीख', 'माध्यम', 'सामान', 'कुल', 'देखें'], noBills: 'कोई सहेजा गया बिल नहीं।', viewBill: 'बिल देखें',
+        receiptTitle: 'बिल रसीद', receiptHeads: ['सामान', 'मात्रा', 'राशि ₹'], printBtn: 'प्रिंट', closeBtn: 'बंद करें',
         editShopTitle: 'बिल / आइटम अपडेट करें', lblEditType: 'लिस्ट', lblEditName: 'सामान', lblEditQty: 'मात्रा / Qty', lblEditAmt: 'बिल राशि (₹)', lblEditDone: 'खरीदा गया / Check mark', cancel: 'रद्द करें', update: 'अपडेट करें',
         confirmShopTitle: 'बिल कन्फ़र्म करें', lblConfirmMode: 'माध्यम', lblConfirmDate: 'तारीख', lblConfirmClear: 'खर्च में जोड़ने के बाद खरीदे आइटम हटाएँ', confirmAdd: 'कन्फ़र्म और खर्च में जोड़ें',
         pickCheckedErr: 'पहले कम से कम एक आइटम चेक करें।', addedToExpense: 'खर्च में जुड़ गया:',
@@ -679,6 +721,9 @@
         sName: 'Item (e.g. Atta, Tamatar)', sQty: 'Qty (e.g. 5 kg)', sEst: 'Est. ₹', sAdd: 'Add',
         shopHeads: ['Done', 'List', 'Item', 'Qty', 'Bill ₹', 'Edit', 'Del'], noShop: 'List khali hai.',
         shopItems: 'Items', shopEst: 'Bill Total', shopDone: 'Checked',
+        hSavedBills: 'Saved Bills (Separate History)',
+        billsHeads: ['Bill ID', 'Date', 'Mode', 'Items', 'Total', 'View'], noBills: 'Koi saved bill nahi.', viewBill: 'View Bill',
+        receiptTitle: 'Bill Receipt', receiptHeads: ['Item', 'Qty', '₹'], printBtn: 'Print', closeBtn: 'Close',
         editShopTitle: 'Bill / Item Update Karein', lblEditType: 'List', lblEditName: 'Item', lblEditQty: 'Qty', lblEditAmt: 'Bill Amount (₹)', lblEditDone: 'Khareeda gaya / Check mark', cancel: 'Cancel', update: 'Update',
         confirmShopTitle: 'Bill Confirm Karein', lblConfirmMode: 'Mode', lblConfirmDate: 'Date', lblConfirmClear: 'Expense mein add karne ke baad checked items hatayein', confirmAdd: 'Confirm & Add to Expense',
         pickCheckedErr: 'Pehle kam se kam ek item check karein.', addedToExpense: 'Expense mein add hua:',
@@ -726,6 +771,9 @@
         sName: 'Item (e.g. Flour, Tomatoes)', sQty: 'Qty (e.g. 5 kg)', sEst: 'Est. ₹', sAdd: 'Add',
         shopHeads: ['Done', 'List', 'Item', 'Qty', 'Bill ₹', 'Edit', 'Del'], noShop: 'List is empty.',
         shopItems: 'Items', shopEst: 'Bill Total', shopDone: 'Checked',
+        hSavedBills: 'Saved Bills (Separate History)',
+        billsHeads: ['Bill ID', 'Date', 'Mode', 'Items', 'Total', 'View'], noBills: 'No saved bills yet.', viewBill: 'View Bill',
+        receiptTitle: 'Bill Receipt', receiptHeads: ['Item', 'Qty', '₹'], printBtn: 'Print', closeBtn: 'Close',
         editShopTitle: 'Edit Bill / Item', lblEditType: 'List', lblEditName: 'Item', lblEditQty: 'Qty', lblEditAmt: 'Bill Amount (₹)', lblEditDone: 'Bought / Check mark', cancel: 'Cancel', update: 'Update',
         confirmShopTitle: 'Confirm Bill', lblConfirmMode: 'Mode', lblConfirmDate: 'Date', lblConfirmClear: 'Remove checked items after adding to expense', confirmAdd: 'Confirm & Add to Expense',
         pickCheckedErr: 'Check at least one item first.', addedToExpense: 'Added to expense:',
@@ -763,6 +811,7 @@
 
     let entries = load(K.entries);
     let shoppingList = load(K.shopping);
+    let bills = load(K.bills);
     let udharList = load(K.udhar);
     let emis = load(K.emis);
     let invs = load(K.invs);
@@ -847,6 +896,10 @@
       sQty.placeholder = t('sQty');
       sEst.placeholder = t('sEst');
       sAddBtn.textContent = t('sAdd');
+      hSavedBills.textContent = t('hSavedBills');
+      receiptTitle.textContent = t('receiptTitle');
+      printReceiptBtn.textContent = t('printBtn');
+      closeReceiptBtn.textContent = t('closeBtn');
       copyBillLinkBtn.textContent = t('copyLink');
       importBillBtn.textContent = t('importBtn');
       skSubtitle.textContent = t('skSubtitle');
@@ -926,6 +979,8 @@
       const mkHead = (arr) => arr.map((h, i) => `<th${i === arr.length - 1 ? ' class="no-print"' : ''}>${esc(h)}</th>`).join('');
       entryHeadRow.innerHTML = mkHead(t('entryHeads'));
       shopHeadRow.innerHTML = mkHead(t('shopHeads'));
+      billsHeadRow.innerHTML = mkHead(t('billsHeads'));
+      receiptHeadRow.innerHTML = t('receiptHeads').map(h => `<th>${esc(h)}</th>`).join('');
       udharHeadRow.innerHTML = mkHead(t('udharHeads'));
       emiHeadRow.innerHTML = mkHead(t('emiHeads'));
       invHeadRow.innerHTML = mkHead(t('invHeads'));
@@ -1009,6 +1064,55 @@
           </tr>`).join('')
         : `<tr><td colspan="7" class="sub">${esc(t('noShop'))}</td></tr>`;
     }
+
+    function renderBills() {
+      const modeLbls = t('modes');
+      savedBillsBody.innerHTML = bills.length
+        ? bills.map(b => `
+          <tr>
+            <td><span class="badge">${esc(b.id)}</span></td>
+            <td>${esc(b.date)}</td>
+            <td>${esc(modeLbls[b.mode || 'UPI'] || b.mode || 'UPI')}</td>
+            <td>${(b.items || []).length}</td>
+            <td><strong>${inr(b.total)}</strong></td>
+            <td class="no-print"><button onclick="openBillReceipt('${esc(b.id)}')">${esc(t('viewBill'))}</button></td>
+          </tr>`).join('')
+        : `<tr><td colspan="6" class="sub">${esc(t('noBills'))}</td></tr>`;
+    }
+
+    window.openBillReceipt = (billId) => {
+      const b = bills.find(x => x.id === billId);
+      if (!b) return;
+      const modeLbls = t('modes');
+      receiptIdBadge.textContent = b.id;
+      receiptMeta.textContent = `${t('lblDay')}: ${b.date} • ${t('lblConfirmMode')}: ${modeLbls[b.mode || 'UPI'] || b.mode || 'UPI'}`;
+      receiptTotal.textContent = `${t('shopEst')}: ${inr(b.total)}`;
+      receiptBody.innerHTML = (b.items || []).map(it => `
+        <tr>
+          <td>${esc(it.name)}</td>
+          <td>${esc(it.qty || '-')}</td>
+          <td><strong>${inr(it.amount)}</strong></td>
+        </tr>`).join('');
+      billReceiptModal.classList.remove('hidden');
+      billReceiptModal.setAttribute('aria-hidden', 'false');
+    };
+
+    closeReceiptBtn.onclick = () => {
+      billReceiptModal.classList.add('hidden');
+      billReceiptModal.setAttribute('aria-hidden', 'true');
+    };
+
+    printReceiptBtn.onclick = () => {
+      document.body.classList.add('print-receipt');
+      billReceiptModal.classList.add('printing-receipt');
+      const cleanup = () => {
+        document.body.classList.remove('print-receipt');
+        billReceiptModal.classList.remove('printing-receipt');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
+    };
 
     function filterEntries() {
       if (period === 'daily') return entries.filter(e => e.date === selDay);
@@ -1118,7 +1222,10 @@
             <td><span class="badge">${esc(typeLbls[e.type] || e.type)}</span></td>
             <td>${esc(catLbls[e.category] || e.category)}</td>
             <td><span class="badge">${esc(modeLbls[e.mode || 'UPI'] || e.mode || 'UPI')}</span></td>
-            <td>${esc(e.note || '-')}</td>
+            <td>
+              ${esc(e.note || '-')}
+              ${e.billId ? `<button class="no-print" style="margin-left:6px;padding:3px 8px;font-size:0.76rem;" onclick="openBillReceipt('${esc(e.billId)}')">${esc(t('viewBill'))}</button>` : ''}
+            </td>
             <td><strong>${inr(e.amount)}</strong></td>
             <td class="no-print"><button class="danger" onclick="delEntry('${e.id}')">✕</button></td>
           </tr>`).join('')
@@ -1168,6 +1275,7 @@
         : `<tr><td colspan="6" class="sub">${esc(t('noInv'))}</td></tr>`;
 
       renderShopping();
+      renderBills();
       renderAlerts();
       renderGraph();
     }
@@ -1382,13 +1490,34 @@
     doConfirmShopBtn.onclick = () => {
       const picked = shoppingList.filter(x => x.done);
       if (!picked.length) { closeConfirmShop(); return; }
+
+      const billId = 'BILL-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 4).toUpperCase();
+      const payMode = csMode.value || 'UPI';
+      const payDate = csDate.value || selDay;
       const total = picked.reduce((s, x) => s + (Number(x.est) || 0), 0);
       const firstType = picked[0].type || 'other';
-      const noteTxt = picked.map(x => `${x.name}${x.qty ? ` (${x.qty})` : ''}`).join(', ').slice(0, 90);
+      const itemsSnapshot = picked.map(x => ({
+        type: x.type || 'kirana',
+        name: x.name,
+        qty: x.qty || '',
+        amount: Number(x.est) || 0
+      }));
+
+      // Har shopping ka alag bill snapshot — kabhi merge nahi hoga
+      bills.unshift({
+        id: billId,
+        date: payDate,
+        mode: payMode,
+        total,
+        items: itemsSnapshot
+      });
+      save(K.bills, bills);
+
+      const noteTxt = itemsSnapshot.map(it => `${it.name}${it.qty ? ` (${it.qty})` : ''}`).join(', ').slice(0, 90);
       if (total > 0) {
         entries.push({
           id: uid(), type: 'expense', category: SHOP_CAT[firstType] || 'General',
-          mode: csMode.value || 'UPI', amount: total, date: csDate.value || selDay, note: `Shopping: ${noteTxt}`
+          mode: payMode, amount: total, date: payDate, note: `Shopping: ${noteTxt}`, billId
         });
         save(K.entries, entries);
       }
@@ -1397,7 +1526,7 @@
         save(K.shopping, shoppingList);
       }
       closeConfirmShop();
-      shoppingMsg.textContent = `${t('addedToExpense')} ${inr(total)}`;
+      shoppingMsg.textContent = `${t('addedToExpense')} ${inr(total)} (${billId})`;
       render();
     };
 
@@ -1455,6 +1584,12 @@
         { id: uid(), type: 'kirana', name: 'Aata', qty: '10 kg', est: 420, done: false },
         { id: uid(), type: 'sabji', name: 'Tamatar', qty: '1 kg', est: 40, done: true }
       ];
+      bills = [
+        {
+          id: 'BILL-DEMO-1', date: `${selMonth}-05`, mode: 'UPI', total: 9500,
+          items: [{ type: 'kirana', name: 'Monthly Grocery', qty: '1 set', amount: 9500 }]
+        }
+      ];
       udharList = [
         { id: uid(), person: 'Rahul', side: 'lena', total: 5000, paid: 2000, due: todayStr, note: 'Part paid' },
         { id: uid(), person: 'Amit', side: 'dena', total: 1500, paid: 0, due: todayStr, note: 'Return pending' }
@@ -1464,13 +1599,13 @@
         { id: uid(), name: 'Mutual Fund SIP', amount: 6000, freq: 'monthly', day: Math.min(28, new Date().getDate() + 1), refMonth: selMonth },
         { id: uid(), name: 'PPF Annual', amount: 50000, freq: 'yearly', day: 1, refMonth: `${new Date().getFullYear()}-04` }
       ];
-      save(K.entries, entries); save(K.shopping, shoppingList); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
+      save(K.entries, entries); save(K.shopping, shoppingList); save(K.bills, bills); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
     };
 
     clearBtn.onclick = () => {
       if (!confirm(t('clearConfirm'))) return;
-      entries = []; shoppingList = []; udharList = []; emis = []; invs = [];
-      save(K.entries, entries); save(K.shopping, shoppingList); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
+      entries = []; shoppingList = []; bills = []; udharList = []; emis = []; invs = [];
+      save(K.entries, entries); save(K.shopping, shoppingList); save(K.bills, bills); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
     };
 
     printBtn.onclick = () => window.print();
@@ -1483,7 +1618,7 @@
 
     exportJsonBtn.onclick = () => {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries, shoppingList, udharList, emis, invs }, null, 2)], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries, shoppingList, bills, udharList, emis, invs }, null, 2)], { type: 'application/json' }));
       a.download = 'hisab-kitab-bs-backup.json'; a.click();
     };
 
@@ -1491,8 +1626,8 @@
       const f = ev.target.files?.[0]; if (!f) return;
       try {
         const d = JSON.parse(await f.text());
-        entries = d.entries || []; shoppingList = d.shoppingList || []; udharList = d.udharList || []; emis = d.emis || []; invs = d.invs || [];
-        save(K.entries, entries); save(K.shopping, shoppingList); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs);
+        entries = d.entries || []; shoppingList = d.shoppingList || []; bills = d.bills || []; udharList = d.udharList || []; emis = d.emis || []; invs = d.invs || [];
+        save(K.entries, entries); save(K.shopping, shoppingList); save(K.bills, bills); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs);
         backupMsg.textContent = t('restored'); render();
       } catch { backupMsg.textContent = t('badJson'); }
       ev.target.value = '';
