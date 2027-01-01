@@ -115,7 +115,12 @@
     }
     .grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px; margin-bottom: 14px;
+      gap: 12px; margin-bottom: 10px;
+    }
+    .mode-strip {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.88rem;
     }
     .kpi { border-top: 3px solid var(--accent); }
     .kpi.inc { border-top-color: var(--green); }
@@ -130,7 +135,7 @@
     .purple { color: var(--purple); }
     .sky { color: var(--accent); }
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .split-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 10px; }
     .split-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
@@ -166,7 +171,7 @@
       @page { margin: 10mm; }
       body { background: #fff !important; color: #0f172a !important; }
       .wrap { padding: 0 !important; }
-      .card, .period-bar, header, footer {
+      .card, .period-bar, .mode-strip, header, footer {
         background: #fff !important;
         color: #0f172a !important;
         border-color: #cbd5e1 !important;
@@ -254,6 +259,11 @@
       <div class="card kpi loan"><div class="label">बकाया उधार (Net)</div><div id="sumLoanDue" class="val purple">₹0</div></div>
     </div>
 
+    <div class="mode-strip">
+      <span><strong>Mode Summary:</strong> <span id="modeSummaryText">UPI ₹0 • Cash ₹0 • Bank ₹0</span></span>
+      <span class="sub">Entries &amp; CSV include mode</span>
+    </div>
+
     <div class="tabs no-print">
       <button class="tab active" data-tab="entriesTab">Entries &amp; Split</button>
       <button class="tab" data-tab="udharTab">Partial Udhar</button>
@@ -280,6 +290,11 @@
           <option value="Emergency">Emergency</option>
           <option value="Investment">Investment</option>
           <option value="Family">Family</option>
+        </select>
+        <select id="mode" aria-label="Payment Mode">
+          <option value="UPI">UPI</option>
+          <option value="Cash">Cash</option>
+          <option value="Bank">Bank / Card</option>
         </select>
         <input id="amount" type="number" step="0.01" min="0.01" placeholder="राशि (₹)" required />
         <input id="date" type="date" required />
@@ -310,7 +325,7 @@
 
       <div style="overflow-x:auto;">
         <table>
-          <thead><tr><th>तारीख</th><th>प्रकार</th><th>Category</th><th>विवरण</th><th>राशि</th><th class="no-print">हटाएँ</th></tr></thead>
+          <thead><tr><th>तारीख</th><th>प्रकार</th><th>Category</th><th>Mode</th><th>विवरण</th><th>राशि</th><th class="no-print">हटाएँ</th></tr></thead>
           <tbody id="entryTableBody"></tbody>
         </table>
       </div>
@@ -526,12 +541,16 @@
 
       const list = filterEntries();
       let inc = 0, exp = 0, sav = 0, hold = 0;
+      const modeTotals = { UPI: 0, Cash: 0, Bank: 0 };
       list.forEach(e => {
         const a = Number(e.amount) || 0;
         if (e.type === 'income') inc += a;
         if (e.type === 'expense') exp += a;
         if (e.type === 'saving') sav += a;
         if (e.type === 'hold') hold += a;
+        const m = e.mode || 'UPI';
+        if (Object.prototype.hasOwnProperty.call(modeTotals, m)) modeTotals[m] += a;
+        else modeTotals.UPI += a;
       });
 
       const netLoan = udharList.reduce((acc, u) => {
@@ -544,6 +563,8 @@
       document.getElementById('sumBalance').textContent = inr(inc - exp - sav);
       document.getElementById('sumHold').textContent = inr(hold);
       document.getElementById('sumLoanDue').textContent = (netLoan < 0 ? '-' : '') + inr(Math.abs(netLoan));
+      document.getElementById('modeSummaryText').textContent =
+        `UPI ${inr(modeTotals.UPI)} • Cash ${inr(modeTotals.Cash)} • Bank ${inr(modeTotals.Bank)}`;
 
       document.getElementById('salaryBaseText').textContent = inc ? `Base Salary: ${inr(inc)}` : 'Salary feed karein';
       document.getElementById('splitPPF').textContent = inr(inc * 0.20);
@@ -554,10 +575,11 @@
         ? [...list].sort((a, b) => b.date.localeCompare(a.date)).map(e => `
           <tr>
             <td>${esc(e.date)}</td><td><span class="badge">${esc(TYPE_LBL[e.type] || e.type)}</span></td>
-            <td>${esc(e.category)}</td><td>${esc(e.note || '-')}</td><td><strong>${inr(e.amount)}</strong></td>
+            <td>${esc(e.category)}</td><td><span class="badge">${esc(e.mode || 'UPI')}</span></td>
+            <td>${esc(e.note || '-')}</td><td><strong>${inr(e.amount)}</strong></td>
             <td class="no-print"><button class="danger" onclick="delEntry('${e.id}')">✕</button></td>
           </tr>`).join('')
-        : '<tr><td colspan="6" class="sub">कोई एंट्री नहीं।</td></tr>';
+        : '<tr><td colspan="7" class="sub">कोई एंट्री नहीं।</td></tr>';
 
       document.getElementById('udharBody').innerHTML = udharList.length
         ? udharList.map(u => {
@@ -630,7 +652,7 @@
     document.getElementById('entryForm').onsubmit = (e) => {
       e.preventDefault();
       entries.push({
-        id: uid(), type: type.value, category: category.value,
+        id: uid(), type: type.value, category: category.value, mode: mode.value,
         amount: parseFloat(amount.value), date: date.value, note: note.value.trim()
       });
       save(K.entries, entries); amount.value = ''; note.value = ''; render();
@@ -658,16 +680,16 @@
     document.getElementById('gYearlyBtn').onclick = () => { graphMode = 'yearly'; gYearlyBtn.classList.add('primary'); gMonthlyBtn.classList.remove('primary'); renderGraph(); };
 
     document.getElementById('waSummaryBtn').onclick = () => {
-      const txt = `Hisab-Kitab (${document.getElementById('periodLabel').textContent}) - B&S\nIncome: ${sumIncome.textContent}\nExpense: ${sumExpense.textContent}\nSaving/Balance: ${sumBalance.textContent}\nHold: ${sumHold.textContent}\nNet Udhar: ${sumLoanDue.textContent}`;
+      const txt = `Hisab-Kitab (${document.getElementById('periodLabel').textContent}) - B&S\nIncome: ${sumIncome.textContent}\nExpense: ${sumExpense.textContent}\nSaving/Balance: ${sumBalance.textContent}\nHold: ${sumHold.textContent}\nNet Udhar: ${sumLoanDue.textContent}\n${document.getElementById('modeSummaryText').textContent}`;
       window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
     };
 
     document.getElementById('demoBtn').onclick = () => {
       entries = [
-        { id: uid(), type: 'income', category: 'General', amount: 55000, date: `${selMonth}-01`, note: 'Salary' },
-        { id: uid(), type: 'saving', category: 'PPF', amount: 11000, date: `${selMonth}-03`, note: 'PPF Deposit (20%)' },
-        { id: uid(), type: 'expense', category: 'Rashan', amount: 9500, date: `${selMonth}-05`, note: 'Monthly Grocery' },
-        { id: uid(), type: 'hold', category: 'Emergency', amount: 4000, date: `${selMonth}-10`, note: 'Bill Reserve' }
+        { id: uid(), type: 'income', category: 'General', mode: 'Bank', amount: 55000, date: `${selMonth}-01`, note: 'Salary' },
+        { id: uid(), type: 'saving', category: 'PPF', mode: 'Bank', amount: 11000, date: `${selMonth}-03`, note: 'PPF Deposit (20%)' },
+        { id: uid(), type: 'expense', category: 'Rashan', mode: 'UPI', amount: 9500, date: `${selMonth}-05`, note: 'Monthly Grocery' },
+        { id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: 4000, date: `${selMonth}-10`, note: 'Bill Reserve' }
       ];
       udharList = [
         { id: uid(), person: 'Rahul', side: 'lena', total: 5000, paid: 2000, due: todayStr, note: 'Part paid' },
@@ -686,7 +708,7 @@
 
     document.getElementById('printBtn').onclick = () => window.print();
     document.getElementById('csvBtn').onclick = () => {
-      const rows = [['Date','Type','Category','Note','Amount'], ...entries.map(e => [e.date, e.type, e.category, `"${(e.note||'').replace(/"/g,'""')}"`, e.amount])];
+      const rows = [['Date','Type','Category','Mode','Note','Amount'], ...entries.map(e => [e.date, e.type, e.category, e.mode || 'UPI', `"${(e.note||'').replace(/"/g,'""')}"`, e.amount])];
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')], { type: 'text/csv' }));
       a.download = 'hisab-kitab-bs.csv'; a.click();
