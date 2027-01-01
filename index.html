@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#070d19" />
   <meta property="og:title" content="Hisab-Kitab — B&amp;S" />
-  <meta property="og:description" content="Daily, Monthly aur Yearly budget, hold, partial udhar, EMI/Investment alerts aur report" />
+  <meta property="og:description" content="Daily, Monthly aur Yearly budget, hold, partial udhar, EMI/Investment alerts, Shopping List aur report" />
   <meta property="og:image" content="https://bs-creates.github.io/Budget-app/icon-512.png" />
   <style>
     :root {
@@ -142,6 +142,7 @@
     th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.88rem; }
     th { color: var(--muted); }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: var(--card-2); }
+    .done-row { opacity: 0.6; text-decoration: line-through; }
     .chart-wrap { width: 100%; overflow-x: auto; }
     canvas { width: 100%; max-width: 100%; height: 290px; display: block; background: #0b1322; border-radius: 12px; }
     footer {
@@ -160,7 +161,7 @@
     }
     .msg { margin-top: 8px; font-size: 0.88rem; color: var(--accent); }
     @media print {
-      .no-print, .alerts, #entryForm, .split-box { display: none !important; }
+      .no-print, .alerts, #entryForm, #shoppingForm, .split-box { display: none !important; }
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
@@ -229,21 +230,21 @@
           <option value="hinglish">Hinglish</option>
           <option value="en">English</option>
         </select>
-        <button id="waSummaryBtn" class="wa">WhatsApp Summary</button>
+        <button id="waSummaryBtn" class="wa">व्हाट्सऐप सारांश</button>
         <button id="printBtn">PDF / प्रिंट</button>
         <button id="csvBtn">CSV</button>
-        <button id="demoBtn">Demo Data</button>
-        <button id="clearBtn" class="danger">Data साफ़</button>
+        <button id="demoBtn">उदाहरण डेटा</button>
+        <button id="clearBtn" class="danger">डेटा साफ़</button>
       </div>
     </header>
 
     <div id="alertsBox" class="alerts no-print"></div>
 
     <div class="period-bar no-print">
-      <button class="period-btn" data-period="daily" id="pDailyBtn">Daily</button>
-      <button class="period-btn active" data-period="monthly" id="pMonthlyBtn">Monthly</button>
-      <button class="period-btn" data-period="yearly" id="pYearlyBtn">Yearly</button>
-      <button class="period-btn" data-period="all" id="pAllBtn">All Time</button>
+      <button class="period-btn" data-period="daily" id="pDailyBtn">दैनिक</button>
+      <button class="period-btn active" data-period="monthly" id="pMonthlyBtn">मासिक</button>
+      <button class="period-btn" data-period="yearly" id="pYearlyBtn">वार्षिक</button>
+      <button class="period-btn" data-period="all" id="pAllBtn">संपूर्ण</button>
       <input id="dayPicker" type="date" class="hidden" />
       <input id="monthPicker" type="month" />
       <select id="yearPicker" class="hidden"></select>
@@ -264,12 +265,13 @@
     </div>
 
     <div class="tabs no-print">
-      <button class="tab active" data-tab="entriesTab" id="tabEntriesBtn">Entries &amp; Split</button>
-      <button class="tab" data-tab="udharTab" id="tabUdharBtn">Partial Udhar</button>
-      <button class="tab" data-tab="emiTab" id="tabEmiBtn">Loan EMI (3d Alert)</button>
-      <button class="tab" data-tab="invTab" id="tabInvBtn">Investment Alerts (2d)</button>
-      <button class="tab" data-tab="graphTab" id="tabGraphBtn">Comparison Graph</button>
-      <button class="tab" data-tab="backupTab" id="tabBackupBtn">Backup &amp; Lock</button>
+      <button class="tab active" data-tab="entriesTab" id="tabEntriesBtn">एंट्री व वितरण</button>
+      <button class="tab" data-tab="shoppingTab" id="tabShoppingBtn">शॉपिंग लिस्ट</button>
+      <button class="tab" data-tab="udharTab" id="tabUdharBtn">किस्तवार उधार</button>
+      <button class="tab" data-tab="emiTab" id="tabEmiBtn">ऋण EMI (3 दिन)</button>
+      <button class="tab" data-tab="invTab" id="tabInvBtn">निवेश अलर्ट (2 दिन)</button>
+      <button class="tab" data-tab="graphTab" id="tabGraphBtn">तुलनात्मक ग्राफ़</button>
+      <button class="tab" data-tab="backupTab" id="tabBackupBtn">बैकअप व लॉक</button>
     </div>
 
     <section id="entriesTab" class="card">
@@ -282,18 +284,18 @@
           <option value="hold">आरक्षित / Hold</option>
         </select>
         <select id="category">
-          <option value="General">General</option>
-          <option value="Rashan">Rashan</option>
-          <option value="Petrol">Petrol</option>
+          <option value="General">सामान्य</option>
+          <option value="Rashan">राशन</option>
+          <option value="Petrol">पेट्रोल</option>
           <option value="PPF">PPF</option>
-          <option value="Emergency">Emergency</option>
-          <option value="Investment">Investment</option>
-          <option value="Family">Family</option>
+          <option value="Emergency">आपातकाल</option>
+          <option value="Investment">निवेश</option>
+          <option value="Family">परिवार</option>
         </select>
         <select id="mode" aria-label="Payment Mode">
           <option value="UPI">UPI</option>
-          <option value="Cash">Cash</option>
-          <option value="Bank">Bank / Card</option>
+          <option value="Cash">नकद (Cash)</option>
+          <option value="Bank">बैंक / कार्ड</option>
         </select>
         <input id="amount" type="number" step="0.01" min="0.01" placeholder="राशि (₹)" required />
         <input id="date" type="date" required />
@@ -326,6 +328,41 @@
         <table>
           <thead><tr id="entryHeadRow"></tr></thead>
           <tbody id="entryTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="shoppingTab" class="card hidden">
+      <h3 id="hShopping" style="margin:0 0 10px;">शॉपिंग लिस्ट (किराना / सब्ज़ी / अन्य)</h3>
+      <div class="row no-print" style="margin-bottom:10px;">
+        <select id="sFilter" aria-label="List Filter">
+          <option value="all">सभी लिस्ट</option>
+          <option value="kirana">किराना</option>
+          <option value="sabji">सब्ज़ी</option>
+          <option value="medical">दवाई</option>
+          <option value="other">अन्य</option>
+        </select>
+        <button id="sWaBtn" class="wa">WhatsApp लिस्ट</button>
+        <button id="sToExpenseBtn" class="primary">खरीदे → खर्च में जोड़ें</button>
+        <button id="sClearDoneBtn" class="danger">खरीदे हटाएँ</button>
+      </div>
+      <form id="shoppingForm" class="form-grid">
+        <select id="sType">
+          <option value="kirana">किराना</option>
+          <option value="sabji">सब्ज़ी</option>
+          <option value="medical">दवाई</option>
+          <option value="other">अन्य</option>
+        </select>
+        <input id="sName" type="text" placeholder="सामान (जैसे: आटा, टमाटर)" required />
+        <input id="sQty" type="text" placeholder="मात्रा (जैसे: 5 kg)" />
+        <input id="sEst" type="number" step="0.01" min="0" placeholder="अनुमानित ₹" />
+        <button id="sAddBtn" type="submit" class="primary">जोड़ें</button>
+      </form>
+      <div id="shoppingSummary" class="sub" style="margin-top:10px;"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr id="shopHeadRow"></tr></thead>
+          <tbody id="shoppingBody"></tbody>
         </table>
       </div>
     </section>
@@ -424,6 +461,7 @@
   <script>
     const K = {
       entries: 'hk_bs_entries_v1',
+      shopping: 'hk_bs_shopping_v1',
       udhar: 'hk_bs_udhar_v1',
       emis: 'hk_bs_emis_v1',
       invs: 'hk_bs_invs_v1',
@@ -440,7 +478,7 @@
         lblDay: 'दिन', lblMonth: 'माह', lblYear: 'वर्ष', lblAll: 'संपूर्ण समय',
         income: 'कुल आवक / वेतन', expense: 'कुल खर्च', balance: 'बचत / शेष', hold: 'अटका / आरक्षित', loanDue: 'बकाया उधार (शुद्ध)',
         modeSummary: 'माध्यम सारांश:', modeNote: 'एंट्री और CSV में माध्यम शामिल है',
-        tabEntries: 'एंट्री व वितरण', tabUdhar: 'किस्तवार उधार', tabEmi: 'ऋण EMI (3 दिन)', tabInv: 'निवेश अलर्ट (2 दिन)', tabGraph: 'तुलनात्मक ग्राफ़', tabBackup: 'बैकअप व लॉक',
+        tabEntries: 'एंट्री व वितरण', tabShopping: 'शॉपिंग लिस्ट', tabUdhar: 'किस्तवार उधार', tabEmi: 'ऋण EMI (3 दिन)', tabInv: 'निवेश अलर्ट (2 दिन)', tabGraph: 'तुलनात्मक ग्राफ़', tabBackup: 'बैकअप व लॉक',
         hEntries: 'नई एंट्री जोड़ें', save: 'सहेजें', amount: 'राशि (₹)', note: 'विवरण',
         types: { expense: 'खर्च', income: 'वेतन / आवक', saving: 'बचत', hold: 'आरक्षित / Hold' },
         cats: { General: 'सामान्य', Rashan: 'राशन', Petrol: 'पेट्रोल', PPF: 'PPF', Emergency: 'आपातकाल', Investment: 'निवेश', Family: 'परिवार' },
@@ -448,6 +486,13 @@
         hSplit: 'आदर्श बचत वितरण (सुझाव)', baseSalary: 'आधार वेतन:', feedSalary: 'वेतन दर्ज करें',
         splitPPF: 'PPF (20% सुझाव)', splitEmerg: 'आपातकालीन निधि (15% सुझाव)', splitInv: 'निवेश / म्यूचुअल फंड (15% सुझाव)',
         entryHeads: ['तारीख', 'प्रकार', 'श्रेणी', 'माध्यम', 'विवरण', 'राशि', 'हटाएँ'], noEntries: 'कोई एंट्री नहीं।',
+        hShopping: 'शॉपिंग लिस्ट (किराना / सब्ज़ी / अन्य)',
+        shopFilterAll: 'सभी लिस्ट',
+        shopTypes: { kirana: 'किराना', sabji: 'सब्ज़ी', medical: 'दवाई', other: 'अन्य' },
+        sWa: 'WhatsApp लिस्ट', sToExp: 'खरीदे → खर्च में जोड़ें', sClearDone: 'खरीदे हटाएँ',
+        sName: 'सामान (जैसे: आटा, टमाटर)', sQty: 'मात्रा (जैसे: 5 kg)', sEst: 'अनुमानित ₹', sAdd: 'जोड़ें',
+        shopHeads: ['लिया', 'लिस्ट', 'सामान', 'मात्रा', 'अनुमान', 'हटाएँ'], noShop: 'लिस्ट खाली है।',
+        shopItems: 'सामान', shopEst: 'अनुमान', shopDone: 'खरीदा',
         hUdhar: 'किस्तवार उधार (लेना / देना)', uPerson: 'नाम / व्यक्ति', uLena: 'लेना है', uDena: 'देना है', uTotal: 'कुल राशि (₹)', addUdhar: 'उधार जोड़ें',
         udharHeads: ['व्यक्ति', 'प्रकार', 'कुल', 'चुकता', 'बाकी', 'देय तिथि', 'कार्रवाई'], noUdhar: 'कोई उधार रिकॉर्ड नहीं।', cleared: 'चुकता', payBtn: '+चुकता',
         hEmi: 'ऋण किस्त ट्रैकर (3 दिन पहले चेतावनी)', emiName: 'ऋण का नाम', emiAmt: 'किस्त राशि (₹)', emiDay: 'हर महीने की तारीख (1-31)', addEmi: 'EMI जोड़ें',
@@ -473,7 +518,7 @@
         lblDay: 'Din', lblMonth: 'Mahina', lblYear: 'Saal', lblAll: 'All Time',
         income: 'Kul Aavak / Salary', expense: 'Kul Kharch', balance: 'Bachat / Shesh', hold: 'Hold', loanDue: 'Bakaya Udhar (Net)',
         modeSummary: 'Mode Summary:', modeNote: 'Entries & CSV include mode',
-        tabEntries: 'Entries & Split', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
+        tabEntries: 'Entries & Split', tabShopping: 'Shopping List', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
         hEntries: 'Nayi Entry Jodein', save: 'Save', amount: 'Rashi (₹)', note: 'Vivran / Note',
         types: { expense: 'Kharch (Expense)', income: 'Salary / Aavak', saving: 'Bachat (Saving)', hold: 'Hold' },
         cats: { General: 'General', Rashan: 'Rashan', Petrol: 'Petrol', PPF: 'PPF', Emergency: 'Emergency', Investment: 'Investment', Family: 'Family' },
@@ -481,6 +526,13 @@
         hSplit: 'Ideal Saving Distribution (Sujhav)', baseSalary: 'Base Salary:', feedSalary: 'Salary feed karein',
         splitPPF: 'PPF (20% sujhav)', splitEmerg: 'Emergency Fund (15% sujhav)', splitInv: 'Investment / MF (15% sujhav)',
         entryHeads: ['Tareekh', 'Prakar', 'Category', 'Mode', 'Vivran', 'Rashi', 'Hatayein'], noEntries: 'Koi entry nahi.',
+        hShopping: 'Shopping List (Kirana / Sabji / Other)',
+        shopFilterAll: 'All Lists',
+        shopTypes: { kirana: 'Kirana', sabji: 'Sabji', medical: 'Medical', other: 'Other' },
+        sWa: 'WhatsApp List', sToExp: 'Checked → Expense', sClearDone: 'Clear Checked',
+        sName: 'Item (e.g. Atta, Tamatar)', sQty: 'Qty (e.g. 5 kg)', sEst: 'Est. ₹', sAdd: 'Add',
+        shopHeads: ['Done', 'List', 'Item', 'Qty', 'Est.', 'Del'], noShop: 'List khali hai.',
+        shopItems: 'Items', shopEst: 'Est', shopDone: 'Checked',
         hUdhar: 'Partial Udhar (Lena / Dena)', uPerson: 'Naam / Vyakti', uLena: 'Lena hai', uDena: 'Dena hai', uTotal: 'Kul Rashi (₹)', addUdhar: 'Add Udhar',
         udharHeads: ['Vyakti', 'Prakar', 'Kul', 'Paid', 'Baki', 'Due Date', 'Actions'], noUdhar: 'Koi udhar record nahi.', cleared: 'Cleared', payBtn: '+Paid',
         hEmi: 'Loan EMI Tracker (3 din pehle Alert)', emiName: 'Loan Naam', emiAmt: 'EMI Rashi (₹)', emiDay: 'Har mahine ki tareekh (1-31)', addEmi: 'Add EMI',
@@ -506,7 +558,7 @@
         lblDay: 'Day', lblMonth: 'Month', lblYear: 'Year', lblAll: 'All Time',
         income: 'Total Income / Salary', expense: 'Total Expense', balance: 'Savings / Balance', hold: 'Hold', loanDue: 'Net Udhar Due',
         modeSummary: 'Mode Summary:', modeNote: 'Entries & CSV include mode',
-        tabEntries: 'Entries & Split', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
+        tabEntries: 'Entries & Split', tabShopping: 'Shopping List', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
         hEntries: 'Add New Entry', save: 'Save', amount: 'Amount (₹)', note: 'Note',
         types: { expense: 'Expense', income: 'Income / Salary', saving: 'Saving', hold: 'Hold' },
         cats: { General: 'General', Rashan: 'Grocery', Petrol: 'Fuel', PPF: 'PPF', Emergency: 'Emergency', Investment: 'Investment', Family: 'Family' },
@@ -514,6 +566,13 @@
         hSplit: 'Ideal Saving Distribution (Suggested)', baseSalary: 'Base Salary:', feedSalary: 'Add salary first',
         splitPPF: 'PPF (20% suggested)', splitEmerg: 'Emergency Fund (15% suggested)', splitInv: 'Investment / MF (15% suggested)',
         entryHeads: ['Date', 'Type', 'Category', 'Mode', 'Note', 'Amount', 'Delete'], noEntries: 'No entries yet.',
+        hShopping: 'Shopping List (Grocery / Vegetables / Other)',
+        shopFilterAll: 'All Lists',
+        shopTypes: { kirana: 'Grocery', sabji: 'Vegetables', medical: 'Medical', other: 'Other' },
+        sWa: 'WhatsApp List', sToExp: 'Checked → Expense', sClearDone: 'Clear Checked',
+        sName: 'Item (e.g. Flour, Tomatoes)', sQty: 'Qty (e.g. 5 kg)', sEst: 'Est. ₹', sAdd: 'Add',
+        shopHeads: ['Done', 'List', 'Item', 'Qty', 'Est.', 'Del'], noShop: 'List is empty.',
+        shopItems: 'Items', shopEst: 'Est', shopDone: 'Checked',
         hUdhar: 'Partial Udhar (Receivable / Payable)', uPerson: 'Person Name', uLena: 'Receivable', uDena: 'Payable', uTotal: 'Total Amount (₹)', addUdhar: 'Add Udhar',
         udharHeads: ['Person', 'Type', 'Total', 'Paid', 'Balance', 'Due Date', 'Actions'], noUdhar: 'No udhar records.', cleared: 'Cleared', payBtn: '+Paid',
         hEmi: 'Loan EMI Tracker (3-Day Early Alert)', emiName: 'Loan Name', emiAmt: 'EMI Amount (₹)', emiDay: 'Monthly Day (1-31)', addEmi: 'Add EMI',
@@ -534,6 +593,7 @@
     };
 
     const FREQ_STEP = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 };
+    const SHOP_CAT = { kirana: 'Rashan', sabji: 'Rashan', medical: 'Emergency', other: 'General' };
     const load = (k) => { try { const d = JSON.parse(localStorage.getItem(k)); return Array.isArray(d) ? d : []; } catch { return []; } };
     const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
@@ -542,11 +602,13 @@
     const t = (k) => (I18N[lang] && I18N[lang][k] !== undefined) ? I18N[lang][k] : I18N.hi[k];
 
     let entries = load(K.entries);
+    let shoppingList = load(K.shopping);
     let udharList = load(K.udhar);
     let emis = load(K.emis);
     let invs = load(K.invs);
     let period = 'monthly';
     let graphMode = 'monthly';
+    let shoppingFilter = 'all';
     const todayStr = new Date().toISOString().slice(0, 10);
     let selDay = todayStr, selMonth = todayStr.slice(0, 7), selYear = todayStr.slice(0, 4);
 
@@ -575,6 +637,7 @@
       lblModeSummary.textContent = t('modeSummary');
       lblModeNote.textContent = t('modeNote');
       tabEntriesBtn.textContent = t('tabEntries');
+      tabShoppingBtn.textContent = t('tabShopping');
       tabUdharBtn.textContent = t('tabUdhar');
       tabEmiBtn.textContent = t('tabEmi');
       tabInvBtn.textContent = t('tabInv');
@@ -588,6 +651,14 @@
       lblSplitPPF.textContent = t('splitPPF');
       lblSplitEmerg.textContent = t('splitEmerg');
       lblSplitInv.textContent = t('splitInv');
+      hShopping.textContent = t('hShopping');
+      sWaBtn.textContent = t('sWa');
+      sToExpenseBtn.textContent = t('sToExp');
+      sClearDoneBtn.textContent = t('sClearDone');
+      sName.placeholder = t('sName');
+      sQty.placeholder = t('sQty');
+      sEst.placeholder = t('sEst');
+      sAddBtn.textContent = t('sAdd');
       hUdhar.textContent = t('hUdhar');
       uPerson.placeholder = t('uPerson');
       uTotal.placeholder = t('uTotal');
@@ -627,6 +698,14 @@
       mode.innerHTML = Object.entries(t('modes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
       if (mv) mode.value = mv;
 
+      const stv = sType.value;
+      sType.innerHTML = Object.entries(t('shopTypes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      if (stv) sType.value = stv;
+
+      const sfv = sFilter.value || shoppingFilter;
+      sFilter.innerHTML = `<option value="all">${esc(t('shopFilterAll'))}</option>` + Object.entries(t('shopTypes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      sFilter.value = sfv;
+
       const usv = uSide.value;
       uSide.innerHTML = `<option value="lena">${esc(t('uLena'))}</option><option value="dena">${esc(t('uDena'))}</option>`;
       if (usv) uSide.value = usv;
@@ -637,6 +716,7 @@
 
       const mkHead = (arr) => arr.map((h, i) => `<th${i === arr.length - 1 ? ' class="no-print"' : ''}>${esc(h)}</th>`).join('');
       entryHeadRow.innerHTML = mkHead(t('entryHeads'));
+      shopHeadRow.innerHTML = mkHead(t('shopHeads'));
       udharHeadRow.innerHTML = mkHead(t('udharHeads'));
       emiHeadRow.innerHTML = mkHead(t('emiHeads'));
       invHeadRow.innerHTML = mkHead(t('invHeads'));
@@ -695,6 +775,27 @@
         }
       });
       box.innerHTML = items.join('');
+    }
+
+    function renderShopping() {
+      const visible = shoppingFilter === 'all'
+        ? shoppingList
+        : shoppingList.filter(x => (x.type || 'kirana') === shoppingFilter);
+      const estSum = visible.reduce((s, x) => s + (Number(x.est) || 0), 0);
+      const doneSum = visible.filter(x => x.done).reduce((s, x) => s + (Number(x.est) || 0), 0);
+      const stLbls = t('shopTypes');
+      shoppingSummary.textContent = `${t('shopItems')}: ${visible.length} • ${t('shopEst')}: ${inr(estSum)} • ${t('shopDone')}: ${inr(doneSum)}`;
+      shoppingBody.innerHTML = visible.length
+        ? visible.map(x => `
+          <tr class="${x.done ? 'done-row' : ''}">
+            <td><input type="checkbox" ${x.done ? 'checked' : ''} onchange="toggleShop('${x.id}')" /></td>
+            <td><span class="badge">${esc(stLbls[x.type || 'kirana'] || x.type)}</span></td>
+            <td>${esc(x.name)}</td>
+            <td>${esc(x.qty || '-')}</td>
+            <td>${inr(x.est || 0)}</td>
+            <td class="no-print"><button class="danger" onclick="delShop('${x.id}')">✕</button></td>
+          </tr>`).join('')
+        : `<tr><td colspan="6" class="sub">${esc(t('noShop'))}</td></tr>`;
     }
 
     function filterEntries() {
@@ -854,6 +955,7 @@
         }).join('')
         : `<tr><td colspan="6" class="sub">${esc(t('noInv'))}</td></tr>`;
 
+      renderShopping();
       renderAlerts();
       renderGraph();
     }
@@ -862,6 +964,14 @@
     window.delUdhar = (id) => { udharList = udharList.filter(x => x.id !== id); save(K.udhar, udharList); render(); };
     window.delEmi = (id) => { emis = emis.filter(x => x.id !== id); save(K.emis, emis); render(); };
     window.delInv = (id) => { invs = invs.filter(x => x.id !== id); save(K.invs, invs); render(); };
+    window.toggleShop = (id) => {
+      shoppingList = shoppingList.map(x => x.id === id ? { ...x, done: !x.done } : x);
+      save(K.shopping, shoppingList); renderShopping();
+    };
+    window.delShop = (id) => {
+      shoppingList = shoppingList.filter(x => x.id !== id);
+      save(K.shopping, shoppingList); renderShopping();
+    };
     window.payPartial = (id) => {
       const val = parseFloat(prompt(t('payPrompt')));
       if (Number.isNaN(val) || val <= 0) return;
@@ -884,7 +994,7 @@
     document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
       document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
       b.classList.add('active');
-      ['entriesTab','udharTab','emiTab','invTab','graphTab','backupTab'].forEach(id =>
+      ['entriesTab','shoppingTab','udharTab','emiTab','invTab','graphTab','backupTab'].forEach(id =>
         document.getElementById(id).classList.toggle('hidden', id !== b.dataset.tab)
       );
       if (b.dataset.tab === 'graphTab') renderGraph();
@@ -897,6 +1007,41 @@
         amount: parseFloat(amount.value), date: date.value, note: note.value.trim()
       });
       save(K.entries, entries); amount.value = ''; note.value = ''; render();
+    };
+
+    sFilter.onchange = () => { shoppingFilter = sFilter.value; renderShopping(); };
+    shoppingForm.onsubmit = (e) => {
+      e.preventDefault();
+      shoppingList.push({
+        id: uid(), type: sType.value, name: sName.value.trim(),
+        qty: sQty.value.trim(), est: parseFloat(sEst.value) || 0, done: false
+      });
+      save(K.shopping, shoppingList); sName.value = ''; sQty.value = ''; sEst.value = ''; renderShopping();
+    };
+    sToExpenseBtn.onclick = () => {
+      const picked = shoppingList.filter(x => x.done && (Number(x.est) || 0) > 0);
+      if (!picked.length) return;
+      const total = picked.reduce((s, x) => s + Number(x.est), 0);
+      const firstType = picked[0].type || 'other';
+      const noteTxt = picked.map(x => `${x.name}${x.qty ? ` (${x.qty})` : ''}`).join(', ').slice(0, 90);
+      entries.push({
+        id: uid(), type: 'expense', category: SHOP_CAT[firstType] || 'General',
+        mode: mode.value || 'UPI', amount: total, date: selDay, note: `Shopping: ${noteTxt}`
+      });
+      save(K.entries, entries); render();
+    };
+    sClearDoneBtn.onclick = () => {
+      shoppingList = shoppingList.filter(x => !x.done);
+      save(K.shopping, shoppingList); renderShopping();
+    };
+    sWaBtn.onclick = () => {
+      const visible = shoppingFilter === 'all'
+        ? shoppingList
+        : shoppingList.filter(x => (x.type || 'kirana') === shoppingFilter);
+      if (!visible.length) return;
+      const stLbls = t('shopTypes');
+      const lines = visible.map(x => `${x.done ? '✅' : '⬜'} [${stLbls[x.type || 'kirana'] || x.type}] ${x.name}${x.qty ? ' - ' + x.qty : ''}${x.est ? ' (' + inr(x.est) + ')' : ''}`);
+      window.open('https://wa.me/?text=' + encodeURIComponent('Hisab-Kitab Shopping List:\n' + lines.join('\n')), '_blank');
     };
 
     udharForm.onsubmit = (e) => {
@@ -935,6 +1080,10 @@
         { id: uid(), type: 'expense', category: 'Rashan', mode: 'UPI', amount: 9500, date: `${selMonth}-05`, note: 'Monthly Grocery' },
         { id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: 4000, date: `${selMonth}-10`, note: 'Bill Reserve' }
       ];
+      shoppingList = [
+        { id: uid(), type: 'kirana', name: 'Aata', qty: '10 kg', est: 420, done: false },
+        { id: uid(), type: 'sabji', name: 'Tamatar', qty: '1 kg', est: 40, done: true }
+      ];
       udharList = [
         { id: uid(), person: 'Rahul', side: 'lena', total: 5000, paid: 2000, due: todayStr, note: 'Part paid' },
         { id: uid(), person: 'Amit', side: 'dena', total: 1500, paid: 0, due: todayStr, note: 'Return pending' }
@@ -944,13 +1093,13 @@
         { id: uid(), name: 'Mutual Fund SIP', amount: 6000, freq: 'monthly', day: Math.min(28, new Date().getDate() + 1), refMonth: selMonth },
         { id: uid(), name: 'PPF Annual', amount: 50000, freq: 'yearly', day: 1, refMonth: `${new Date().getFullYear()}-04` }
       ];
-      save(K.entries, entries); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
+      save(K.entries, entries); save(K.shopping, shoppingList); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
     };
 
     clearBtn.onclick = () => {
       if (!confirm(t('clearConfirm'))) return;
-      entries = []; udharList = []; emis = []; invs = [];
-      save(K.entries, entries); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
+      entries = []; shoppingList = []; udharList = []; emis = []; invs = [];
+      save(K.entries, entries); save(K.shopping, shoppingList); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
     };
 
     printBtn.onclick = () => window.print();
@@ -963,7 +1112,7 @@
 
     exportJsonBtn.onclick = () => {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries, udharList, emis, invs }, null, 2)], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries, shoppingList, udharList, emis, invs }, null, 2)], { type: 'application/json' }));
       a.download = 'hisab-kitab-bs-backup.json'; a.click();
     };
 
@@ -971,8 +1120,8 @@
       const f = ev.target.files?.[0]; if (!f) return;
       try {
         const d = JSON.parse(await f.text());
-        entries = d.entries || []; udharList = d.udharList || []; emis = d.emis || []; invs = d.invs || [];
-        save(K.entries, entries); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs);
+        entries = d.entries || []; shoppingList = d.shoppingList || []; udharList = d.udharList || []; emis = d.emis || []; invs = d.invs || [];
+        save(K.entries, entries); save(K.shopping, shoppingList); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs);
         backupMsg.textContent = t('restored'); render();
       } catch { backupMsg.textContent = t('badJson'); }
       ev.target.value = '';
