@@ -150,6 +150,7 @@
       margin-top: 18px; padding: 14px; border-radius: 14px;
       background: var(--card); border: 1px solid var(--border);
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      break-inside: avoid; page-break-inside: avoid;
     }
     .hidden { display: none !important; }
     .lock-backdrop, .modal-backdrop {
@@ -174,7 +175,7 @@
         text-shadow: none !important;
         filter: none !important;
       }
-      @page { margin: 10mm; }
+      @page { size: A4; margin: 10mm; }
       body { background: #fff !important; color: #0f172a !important; }
       .wrap { padding: 0 !important; }
       .card, .period-bar, .mode-strip, header, footer, .modal-box {
@@ -337,7 +338,7 @@
     </div>
   </div>
 
-  <!-- Shopkeeper Mode View (opened from ?bill=...&role=shop) -->
+  <!-- Shopkeeper Mode View -->
   <div id="shopkeeperView" class="wrap hidden">
     <header>
       <div class="brand-row">
@@ -417,14 +418,14 @@
     <div class="grid">
       <div class="card kpi inc"><div id="lblIncome" class="label">कुल आवक / वेतन</div><div id="sumIncome" class="val green">₹0</div></div>
       <div class="card kpi exp"><div id="lblExpense" class="label">कुल खर्च</div><div id="sumExpense" class="val red">₹0</div></div>
-      <div class="card kpi"><div id="lblBalance" class="label">बचत / शेष</div><div id="sumBalance" class="val sky">₹0</div></div>
-      <div class="card kpi hold"><div id="lblHold" class="label">अटका / आरक्षित</div><div id="sumHold" class="val orange">₹0</div></div>
+      <div class="card kpi"><div id="lblBalance" class="label">बचा / Free Balance</div><div id="sumBalance" class="val sky">₹0</div></div>
+      <div class="card kpi hold"><div id="lblHold" class="label">Hold (रिज़र्व)</div><div id="sumHold" class="val orange">₹0</div></div>
       <div class="card kpi loan"><div id="lblLoanDue" class="label">बकाया उधार (शुद्ध)</div><div id="sumLoanDue" class="val purple">₹0</div></div>
     </div>
 
     <div class="mode-strip">
       <span><strong id="lblModeSummary">माध्यम सारांश:</strong> <span id="modeSummaryText">UPI ₹0 • Cash ₹0 • Bank ₹0</span></span>
-      <span id="lblModeNote" class="sub">एंट्री और CSV में माध्यम शामिल है</span>
+      <span id="checkStripText" class="sub">Check: ₹0 = ₹0 (OK)</span>
     </div>
 
     <div class="tabs no-print">
@@ -440,25 +441,17 @@
     <section id="entriesTab" class="card">
       <h3 id="hEntries" class="no-print" style="margin:0 0 10px;">नई एंट्री जोड़ें</h3>
       <form id="entryForm" class="form-grid">
-        <select id="type" required>
-          <option value="expense">खर्च</option>
-          <option value="income">वेतन / आवक</option>
-          <option value="saving">बचत</option>
-          <option value="hold">आरक्षित / Hold</option>
+        <select id="type" required aria-label="Bucket Type">
+          <option value="expense">Expense</option>
+          <option value="income">Salary / Income</option>
+          <option value="saving">Saving / Investment</option>
+          <option value="hold">Hold</option>
         </select>
-        <select id="category">
-          <option value="General">सामान्य</option>
-          <option value="Rashan">राशन</option>
-          <option value="Petrol">पेट्रोल</option>
-          <option value="PPF">PPF</option>
-          <option value="Emergency">आपातकाल</option>
-          <option value="Investment">निवेश</option>
-          <option value="Family">परिवार</option>
-        </select>
+        <select id="category" aria-label="Bucket Category"></select>
         <select id="mode" aria-label="Payment Mode">
           <option value="UPI">UPI</option>
-          <option value="Cash">नकद (Cash)</option>
-          <option value="Bank">बैंक / कार्ड</option>
+          <option value="Cash">Cash</option>
+          <option value="Bank">Bank</option>
         </select>
         <input id="amount" type="number" step="0.01" min="0.01" placeholder="राशि (₹)" required />
         <input id="date" type="date" required />
@@ -549,6 +542,11 @@
       <form id="udharForm" class="form-grid">
         <input id="uPerson" type="text" placeholder="नाम / व्यक्ति" required />
         <select id="uSide"><option value="lena">लेना है</option><option value="dena">देना है</option></select>
+        <select id="uSource" aria-label="Funding Source">
+          <option value="salary">Salary / Pocket</option>
+          <option value="hold">Hold / Reserve</option>
+          <option value="prior">Prior Cash / Buffer</option>
+        </select>
         <input id="uTotal" type="number" step="0.01" min="0.01" placeholder="कुल राशि (₹)" required />
         <input id="uDue" type="date" required />
         <input id="uNote" type="text" placeholder="विवरण" />
@@ -647,6 +645,44 @@
       lang: 'hk_bs_lang_v1'
     };
 
+    const TYPE_CATEGORIES = {
+      hold: [
+        { value: 'Emergency', label: 'Emergency Fund (15%)' },
+        { value: 'BillReserve', label: 'Bill Reserve' },
+        { value: 'Pending', label: 'Pending Hold' },
+        { value: 'OtherHold', label: 'Other Hold' }
+      ],
+      expense: [
+        { value: 'Rashan', label: 'Rashan / Sabji' },
+        { value: 'EMI', label: 'Loan EMI' },
+        { value: 'SchoolFees', label: 'School Fees' },
+        { value: 'Petrol', label: 'Petrol' },
+        { value: 'Medical', label: 'Medical' },
+        { value: 'Family', label: 'Family' },
+        { value: 'General', label: 'General' }
+      ],
+      income: [
+        { value: 'Salary', label: 'Salary / Vetan' },
+        { value: 'OT', label: 'OT / Allowance' },
+        { value: 'Business', label: 'Business / Reselling' },
+        { value: 'Refund', label: 'Refund / Recovery' },
+        { value: 'OtherIncome', label: 'Other Income' }
+      ],
+      saving: [
+        { value: 'PPF', label: 'PPF' },
+        { value: 'MutualFund', label: 'Mutual Fund' },
+        { value: 'LIC', label: 'LIC / Insurance' },
+        { value: 'Gold', label: 'Gold' },
+        { value: 'FD', label: 'FD / RD' },
+        { value: 'OtherSaving', label: 'Other Saving' }
+      ]
+    };
+
+    const CAT_LABELS = Object.values(TYPE_CATEGORIES).flat().reduce((acc, o) => {
+      acc[o.value] = o.label;
+      return acc;
+    }, { Investment: 'Mutual Fund' });
+
     const I18N = {
       hi: {
         headerSub: 'निर्माता: <span class="bs-gold">B&amp;S</span> • दैनिक / मासिक / वार्षिक खाता',
@@ -654,26 +690,25 @@
         waSummary: 'व्हाट्सऐप सारांश', print: 'PDF / प्रिंट', csv: 'CSV', demo: 'उदाहरण डेटा', clear: 'डेटा साफ़',
         pDaily: 'दैनिक', pMonthly: 'मासिक', pYearly: 'वार्षिक', pAll: 'संपूर्ण',
         lblDay: 'दिन', lblMonth: 'माह', lblYear: 'वर्ष', lblAll: 'संपूर्ण समय',
-        income: 'कुल आवक / वेतन', expense: 'कुल खर्च', balance: 'बचत / शेष', hold: 'अटका / आरक्षित', loanDue: 'बकाया उधार (शुद्ध)',
-        modeSummary: 'माध्यम सारांश:', modeNote: 'एंट्री और CSV में माध्यम शामिल है',
+        income: 'कुल आवक / वेतन', expense: 'कुल खर्च', balance: 'बचा / Free Balance', hold: 'Hold (रिज़र्व)', loanDue: 'बकाया उधार (शुद्ध)',
+        modeSummary: 'माध्यम सारांश:',
         tabEntries: 'एंट्री व वितरण', tabShopping: 'शॉपिंग लिस्ट', tabUdhar: 'किस्तवार उधार', tabEmi: 'ऋण EMI (3 दिन)', tabInv: 'निवेश अलर्ट (2 दिन)', tabGraph: 'तुलनात्मक ग्राफ़', tabBackup: 'बैकअप व लॉक',
         hEntries: 'नई एंट्री जोड़ें', save: 'सहेजें', amount: 'राशि (₹)', note: 'विवरण',
-        types: { expense: 'खर्च', income: 'वेतन / आवक', saving: 'बचत', hold: 'आरक्षित / Hold' },
-        cats: { General: 'सामान्य', Rashan: 'राशन', Petrol: 'पेट्रोल', PPF: 'PPF', Emergency: 'आपातकाल', Investment: 'निवेश', Family: 'परिवार' },
+        types: { expense: 'Expense', income: 'Salary / Income', saving: 'Saving / Investment', hold: 'Hold' },
         modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank' },
+        sources: { salary: 'Salary / Pocket', hold: 'Hold / Reserve', prior: 'Prior Cash / Buffer' },
         hSplit: 'आदर्श बचत वितरण (सुझाव)', baseSalary: 'आधार वेतन:', feedSalary: 'वेतन दर्ज करें',
         splitPPF: 'PPF (20% सुझाव)', splitEmerg: 'आपातकालीन निधि (15% सुझाव)', splitInv: 'निवेश / म्यूचुअल फंड (15% सुझाव)',
         entryHeads: ['तारीख', 'प्रकार', 'श्रेणी', 'माध्यम', 'विवरण', 'राशि', 'हटाएँ'], noEntries: 'कोई एंट्री नहीं।',
-        hShopping: 'शॉपिंग लिस्ट (किराना / सब्ज़ी / अन्य)',
-        shopFilterAll: 'सभी लिस्ट',
+        hShopping: 'शॉपिंग लिस्ट (किराना / सब्ज़ी / अन्य)', shopFilterAll: 'सभी लिस्ट',
         shopTypes: { kirana: 'किराना', sabji: 'सब्ज़ी', medical: 'दवाई', other: 'अन्य' },
         sShareLink: 'दुकानदार को लिंक भेजें', sWa: 'WhatsApp लिस्ट', sPrint: 'PDF / प्रिंट लिस्ट', sToExp: 'खरीदे → खर्च में जोड़ें', sClearDone: 'खरीदे हटाएँ',
         sName: 'सामान (जैसे: आटा, टमाटर)', sQty: 'मात्रा (जैसे: 5 kg)', sEst: 'अनुमानित ₹', sAdd: 'जोड़ें',
         shopHeads: ['लिया', 'लिस्ट', 'सामान', 'मात्रा', 'बिल ₹', 'एडिट', 'हटाएँ'], noShop: 'लिस्ट खाली है।',
         shopItems: 'सामान', shopEst: 'बिल कुल', shopDone: 'खरीदा',
-        hSavedBills: 'सहेजे गए बिल (अलग-अलग हिस्ट्री)',
-        billsHeads: ['बिल ID', 'तारीख', 'माध्यम', 'सामान', 'कुल', 'देखें'], noBills: 'कोई सहेजा गया बिल नहीं।', viewBill: 'बिल देखें',
-        receiptTitle: 'बिल रसीद', receiptHeads: ['सामान', 'मात्रा', 'राशि ₹'], printBtn: 'प्रिंट', closeBtn: 'बंद करें',
+        hSavedBills: 'सहेजे गए बिल (अलग-अलग हिस्ट्री)', billsHeads: ['बिल ID', 'तारीख', 'माध्यम', 'सामान', 'कुल', 'देखें'],
+        noBills: 'कोई सहेजा गया बिल नहीं।', viewBill: 'बिल देखें', receiptTitle: 'बिल रसीद', receiptHeads: ['सामान', 'मात्रा', 'राशि ₹'],
+        printBtn: 'प्रिंट', closeBtn: 'बंद करें',
         editShopTitle: 'बिल / आइटम अपडेट करें', lblEditType: 'लिस्ट', lblEditName: 'सामान', lblEditQty: 'मात्रा / Qty', lblEditAmt: 'बिल राशि (₹)', lblEditDone: 'खरीदा गया / Check mark', cancel: 'रद्द करें', update: 'अपडेट करें',
         confirmShopTitle: 'बिल कन्फ़र्म करें', lblConfirmMode: 'माध्यम', lblConfirmDate: 'तारीख', lblConfirmClear: 'खर्च में जोड़ने के बाद खरीदे आइटम हटाएँ', confirmAdd: 'कन्फ़र्म और खर्च में जोड़ें',
         pickCheckedErr: 'पहले कम से कम एक आइटम चेक करें।', addedToExpense: 'खर्च में जुड़ गया:',
@@ -682,7 +717,7 @@
         copyLink: 'लिंक कॉपी', copied: 'कॉपी हो गया।', importBtn: 'लिस्ट में जोड़ें', billImported: 'बिल लिस्ट में जुड़ गया।',
         skSubtitle: 'दुकानदार बिल मोड • ग्राहक का बाकी डेटा सुरक्षित है', skSendBack: 'बिल वापस भेजें (WhatsApp)',
         hUdhar: 'किस्तवार उधार (लेना / देना)', uPerson: 'नाम / व्यक्ति', uLena: 'लेना है', uDena: 'देना है', uTotal: 'कुल राशि (₹)', addUdhar: 'उधार जोड़ें',
-        udharHeads: ['व्यक्ति', 'प्रकार', 'कुल', 'चुकता', 'बाकी', 'देय तिथि', 'कार्रवाई'], noUdhar: 'कोई उधार रिकॉर्ड नहीं।', cleared: 'चुकता', payBtn: '+चुकता',
+        udharHeads: ['व्यक्ति', 'प्रकार', 'स्रोत', 'कुल', 'चुकता', 'बाकी', 'देय तिथि', 'कार्रवाई'], noUdhar: 'कोई उधार रिकॉर्ड नहीं।', cleared: 'चुकता', payBtn: '+चुकता',
         hEmi: 'ऋण किस्त ट्रैकर (3 दिन पहले चेतावनी)', emiName: 'ऋण का नाम', emiAmt: 'किस्त राशि (₹)', emiDay: 'हर महीने की तारीख (1-31)', addEmi: 'EMI जोड़ें',
         emiHeads: ['ऋण', 'EMI', 'तारीख', 'शुरुआत', 'स्थिति', 'हटाएँ'], noEmi: 'कोई EMI नहीं।',
         hInv: 'निवेश अनुस्मारक (2 दिन पहले चेतावनी)', invName: 'निवेश का नाम', invDay: 'तारीख (1-31)', addInv: 'अनुस्मारक जोड़ें',
@@ -704,26 +739,25 @@
         waSummary: 'WhatsApp Summary', print: 'PDF / Print', csv: 'CSV', demo: 'Demo Data', clear: 'Data Saaf',
         pDaily: 'Daily', pMonthly: 'Monthly', pYearly: 'Yearly', pAll: 'All Time',
         lblDay: 'Din', lblMonth: 'Mahina', lblYear: 'Saal', lblAll: 'All Time',
-        income: 'Kul Aavak / Salary', expense: 'Kul Kharch', balance: 'Bachat / Shesh', hold: 'Hold', loanDue: 'Bakaya Udhar (Net)',
-        modeSummary: 'Mode Summary:', modeNote: 'Entries & CSV include mode',
+        income: 'Kul Aavak / Salary', expense: 'Kul Kharch', balance: 'Free Balance', hold: 'Hold (Reserve)', loanDue: 'Bakaya Udhar (Net)',
+        modeSummary: 'Mode Summary:',
         tabEntries: 'Entries & Split', tabShopping: 'Shopping List', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
         hEntries: 'Nayi Entry Jodein', save: 'Save', amount: 'Rashi (₹)', note: 'Vivran / Note',
-        types: { expense: 'Kharch (Expense)', income: 'Salary / Aavak', saving: 'Bachat (Saving)', hold: 'Hold' },
-        cats: { General: 'General', Rashan: 'Rashan', Petrol: 'Petrol', PPF: 'PPF', Emergency: 'Emergency', Investment: 'Investment', Family: 'Family' },
+        types: { expense: 'Expense', income: 'Salary / Income', saving: 'Saving / Investment', hold: 'Hold' },
         modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank' },
+        sources: { salary: 'Salary / Pocket', hold: 'Hold / Reserve', prior: 'Prior Cash / Buffer' },
         hSplit: 'Ideal Saving Distribution (Sujhav)', baseSalary: 'Base Salary:', feedSalary: 'Salary feed karein',
         splitPPF: 'PPF (20% sujhav)', splitEmerg: 'Emergency Fund (15% sujhav)', splitInv: 'Investment / MF (15% sujhav)',
         entryHeads: ['Tareekh', 'Prakar', 'Category', 'Mode', 'Vivran', 'Rashi', 'Hatayein'], noEntries: 'Koi entry nahi.',
-        hShopping: 'Shopping List (Kirana / Sabji / Other)',
-        shopFilterAll: 'All Lists',
+        hShopping: 'Shopping List (Kirana / Sabji / Other)', shopFilterAll: 'All Lists',
         shopTypes: { kirana: 'Kirana', sabji: 'Sabji', medical: 'Medical', other: 'Other' },
         sShareLink: 'Send Link to Shop', sWa: 'WhatsApp List', sPrint: 'PDF / Print List', sToExp: 'Checked → Expense', sClearDone: 'Clear Checked',
         sName: 'Item (e.g. Atta, Tamatar)', sQty: 'Qty (e.g. 5 kg)', sEst: 'Est. ₹', sAdd: 'Add',
         shopHeads: ['Done', 'List', 'Item', 'Qty', 'Bill ₹', 'Edit', 'Del'], noShop: 'List khali hai.',
         shopItems: 'Items', shopEst: 'Bill Total', shopDone: 'Checked',
-        hSavedBills: 'Saved Bills (Separate History)',
-        billsHeads: ['Bill ID', 'Date', 'Mode', 'Items', 'Total', 'View'], noBills: 'Koi saved bill nahi.', viewBill: 'View Bill',
-        receiptTitle: 'Bill Receipt', receiptHeads: ['Item', 'Qty', '₹'], printBtn: 'Print', closeBtn: 'Close',
+        hSavedBills: 'Saved Bills (Separate History)', billsHeads: ['Bill ID', 'Date', 'Mode', 'Items', 'Total', 'View'],
+        noBills: 'Koi saved bill nahi.', viewBill: 'View Bill', receiptTitle: 'Bill Receipt', receiptHeads: ['Item', 'Qty', '₹'],
+        printBtn: 'Print', closeBtn: 'Close',
         editShopTitle: 'Bill / Item Update Karein', lblEditType: 'List', lblEditName: 'Item', lblEditQty: 'Qty', lblEditAmt: 'Bill Amount (₹)', lblEditDone: 'Khareeda gaya / Check mark', cancel: 'Cancel', update: 'Update',
         confirmShopTitle: 'Bill Confirm Karein', lblConfirmMode: 'Mode', lblConfirmDate: 'Date', lblConfirmClear: 'Expense mein add karne ke baad checked items hatayein', confirmAdd: 'Confirm & Add to Expense',
         pickCheckedErr: 'Pehle kam se kam ek item check karein.', addedToExpense: 'Expense mein add hua:',
@@ -732,7 +766,7 @@
         copyLink: 'Copy Link', copied: 'Copied.', importBtn: 'Import List', billImported: 'Bill shopping list mein import ho gaya.',
         skSubtitle: 'Shopkeeper Bill Mode • Customer ka baaki data private hai', skSendBack: 'Send Bill Back (WhatsApp)',
         hUdhar: 'Partial Udhar (Lena / Dena)', uPerson: 'Naam / Vyakti', uLena: 'Lena hai', uDena: 'Dena hai', uTotal: 'Kul Rashi (₹)', addUdhar: 'Add Udhar',
-        udharHeads: ['Vyakti', 'Prakar', 'Kul', 'Paid', 'Baki', 'Due Date', 'Actions'], noUdhar: 'Koi udhar record nahi.', cleared: 'Cleared', payBtn: '+Paid',
+        udharHeads: ['Vyakti', 'Prakar', 'Source', 'Kul', 'Paid', 'Baki', 'Due Date', 'Actions'], noUdhar: 'Koi udhar record nahi.', cleared: 'Cleared', payBtn: '+Paid',
         hEmi: 'Loan EMI Tracker (3 din pehle Alert)', emiName: 'Loan Naam', emiAmt: 'EMI Rashi (₹)', emiDay: 'Har mahine ki tareekh (1-31)', addEmi: 'Add EMI',
         emiHeads: ['Loan', 'EMI', 'Day', 'Start', 'Status', 'Delete'], noEmi: 'Koi EMI nahi.',
         hInv: 'Investment Reminders (2 din pehle Alert)', invName: 'Investment Naam', invDay: 'Tareekh (1-31)', addInv: 'Add Reminder',
@@ -754,26 +788,25 @@
         waSummary: 'WhatsApp Summary', print: 'PDF / Print', csv: 'CSV', demo: 'Demo Data', clear: 'Clear Data',
         pDaily: 'Daily', pMonthly: 'Monthly', pYearly: 'Yearly', pAll: 'All Time',
         lblDay: 'Day', lblMonth: 'Month', lblYear: 'Year', lblAll: 'All Time',
-        income: 'Total Income / Salary', expense: 'Total Expense', balance: 'Savings / Balance', hold: 'Hold', loanDue: 'Net Udhar Due',
-        modeSummary: 'Mode Summary:', modeNote: 'Entries & CSV include mode',
+        income: 'Total Income / Salary', expense: 'Total Expense', balance: 'Free Balance', hold: 'Hold (Reserve)', loanDue: 'Net Udhar Due',
+        modeSummary: 'Mode Summary:',
         tabEntries: 'Entries & Split', tabShopping: 'Shopping List', tabUdhar: 'Partial Udhar', tabEmi: 'Loan EMI (3d Alert)', tabInv: 'Investment Alerts (2d)', tabGraph: 'Comparison Graph', tabBackup: 'Backup & Lock',
         hEntries: 'Add New Entry', save: 'Save', amount: 'Amount (₹)', note: 'Note',
-        types: { expense: 'Expense', income: 'Income / Salary', saving: 'Saving', hold: 'Hold' },
-        cats: { General: 'General', Rashan: 'Grocery', Petrol: 'Fuel', PPF: 'PPF', Emergency: 'Emergency', Investment: 'Investment', Family: 'Family' },
+        types: { expense: 'Expense', income: 'Salary / Income', saving: 'Saving / Investment', hold: 'Hold' },
         modes: { UPI: 'UPI', Cash: 'Cash', Bank: 'Bank' },
+        sources: { salary: 'Salary / Pocket', hold: 'Hold / Reserve', prior: 'Prior Cash / Buffer' },
         hSplit: 'Ideal Saving Distribution (Suggested)', baseSalary: 'Base Salary:', feedSalary: 'Add salary first',
         splitPPF: 'PPF (20% suggested)', splitEmerg: 'Emergency Fund (15% suggested)', splitInv: 'Investment / MF (15% suggested)',
         entryHeads: ['Date', 'Type', 'Category', 'Mode', 'Note', 'Amount', 'Delete'], noEntries: 'No entries yet.',
-        hShopping: 'Shopping List (Grocery / Vegetables / Other)',
-        shopFilterAll: 'All Lists',
+        hShopping: 'Shopping List (Grocery / Vegetables / Other)', shopFilterAll: 'All Lists',
         shopTypes: { kirana: 'Grocery', sabji: 'Vegetables', medical: 'Medical', other: 'Other' },
         sShareLink: 'Send Link to Shop', sWa: 'WhatsApp List', sPrint: 'PDF / Print List', sToExp: 'Checked → Expense', sClearDone: 'Clear Checked',
-        sName: 'Item (e.g. Flour, Tomatoes)', sQty: 'Qty (e.g. 5 kg)', sEst: 'Est. ₹', sAdd: 'Add',
+        sName: 'Item (e.g. Atta, Tomatoes)', sQty: 'Qty (e.g. 5 kg)', sEst: 'Est. ₹', sAdd: 'Add',
         shopHeads: ['Done', 'List', 'Item', 'Qty', 'Bill ₹', 'Edit', 'Del'], noShop: 'List is empty.',
         shopItems: 'Items', shopEst: 'Bill Total', shopDone: 'Checked',
-        hSavedBills: 'Saved Bills (Separate History)',
-        billsHeads: ['Bill ID', 'Date', 'Mode', 'Items', 'Total', 'View'], noBills: 'No saved bills yet.', viewBill: 'View Bill',
-        receiptTitle: 'Bill Receipt', receiptHeads: ['Item', 'Qty', '₹'], printBtn: 'Print', closeBtn: 'Close',
+        hSavedBills: 'Saved Bills (Separate History)', billsHeads: ['Bill ID', 'Date', 'Mode', 'Items', 'Total', 'View'],
+        noBills: 'No saved bills yet.', viewBill: 'View Bill', receiptTitle: 'Bill Receipt', receiptHeads: ['Item', 'Qty', '₹'],
+        printBtn: 'Print', closeBtn: 'Close',
         editShopTitle: 'Edit Bill / Item', lblEditType: 'List', lblEditName: 'Item', lblEditQty: 'Qty', lblEditAmt: 'Bill Amount (₹)', lblEditDone: 'Bought / Check mark', cancel: 'Cancel', update: 'Update',
         confirmShopTitle: 'Confirm Bill', lblConfirmMode: 'Mode', lblConfirmDate: 'Date', lblConfirmClear: 'Remove checked items after adding to expense', confirmAdd: 'Confirm & Add to Expense',
         pickCheckedErr: 'Check at least one item first.', addedToExpense: 'Added to expense:',
@@ -782,7 +815,7 @@
         copyLink: 'Copy Link', copied: 'Copied.', importBtn: 'Import List', billImported: 'Bill imported to shopping list.',
         skSubtitle: 'Shopkeeper Bill Mode • Customer data stays private', skSendBack: 'Send Bill Back (WhatsApp)',
         hUdhar: 'Partial Udhar (Receivable / Payable)', uPerson: 'Person Name', uLena: 'Receivable', uDena: 'Payable', uTotal: 'Total Amount (₹)', addUdhar: 'Add Udhar',
-        udharHeads: ['Person', 'Type', 'Total', 'Paid', 'Balance', 'Due Date', 'Actions'], noUdhar: 'No udhar records.', cleared: 'Cleared', payBtn: '+Paid',
+        udharHeads: ['Person', 'Type', 'Source', 'Total', 'Paid', 'Balance', 'Due Date', 'Actions'], noUdhar: 'No udhar records.', cleared: 'Cleared', payBtn: '+Paid',
         hEmi: 'Loan EMI Tracker (3-Day Early Alert)', emiName: 'Loan Name', emiAmt: 'EMI Amount (₹)', emiDay: 'Monthly Day (1-31)', addEmi: 'Add EMI',
         emiHeads: ['Loan', 'EMI', 'Day', 'Start', 'Status', 'Delete'], noEmi: 'No EMIs added.',
         hInv: 'Investment Reminders (2-Day Early Alert)', invName: 'Investment Name', invDay: 'Day (1-31)', addInv: 'Add Reminder',
@@ -801,7 +834,7 @@
     };
 
     const FREQ_STEP = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 };
-    const SHOP_CAT = { kirana: 'Rashan', sabji: 'Rashan', medical: 'Emergency', other: 'General' };
+    const SHOP_CAT = { kirana: 'Rashan', sabji: 'Rashan', medical: 'Medical', other: 'General' };
     const load = (k) => { try { const d = JSON.parse(localStorage.getItem(k)); return Array.isArray(d) ? d : []; } catch { return []; } };
     const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
@@ -824,9 +857,15 @@
     const todayStr = new Date().toISOString().slice(0, 10);
     let selDay = todayStr, selMonth = todayStr.slice(0, 7), selYear = todayStr.slice(0, 4);
 
-    const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+    const inr = (n) => (Number(n || 0) < 0 ? '-' : '') + '₹' + Math.abs(Number(n || 0)).toLocaleString('en-IN', { maximumFractionDigits: 0 });
     const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+
+    function syncCategoryDropdown(selectedType, preferredValue = '') {
+      const opts = TYPE_CATEGORIES[selectedType] || TYPE_CATEGORIES.expense;
+      category.innerHTML = opts.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+      category.value = (preferredValue && opts.some(o => o.value === preferredValue)) ? preferredValue : opts[0].value;
+    }
 
     function encodeBill(obj) {
       const bytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -844,10 +883,7 @@
     }
     function buildBillUrl(payload) {
       const base = `${location.origin}${location.pathname}`;
-      const qs = new URLSearchParams({
-        bill: encodeBill(payload),
-        role: payload.role || 'shop'
-      });
+      const qs = new URLSearchParams({ bill: encodeBill(payload), role: payload.role || 'shop' });
       return `${base}?${qs.toString()}`;
     }
 
@@ -870,7 +906,6 @@
       lblHold.textContent = t('hold');
       lblLoanDue.textContent = t('loanDue');
       lblModeSummary.textContent = t('modeSummary');
-      lblModeNote.textContent = t('modeNote');
       tabEntriesBtn.textContent = t('tabEntries');
       tabShoppingBtn.textContent = t('tabShopping');
       tabUdharBtn.textContent = t('tabUdhar');
@@ -949,16 +984,17 @@
       unlockBtn.textContent = t('unlock');
 
       const tv = type.value;
+      const cv = category.value;
       type.innerHTML = Object.entries(t('types')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
       if (tv) type.value = tv;
-
-      const cv = category.value;
-      category.innerHTML = Object.entries(t('cats')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
-      if (cv) category.value = cv;
+      syncCategoryDropdown(type.value, cv);
 
       const modeOpts = Object.entries(t('modes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
       const mv = mode.value; mode.innerHTML = modeOpts; if (mv) mode.value = mv;
       const csv = csMode.value; csMode.innerHTML = modeOpts; if (csv) csMode.value = csv;
+
+      const srcOpts = Object.entries(t('sources')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+      const sv = uSource.value; uSource.innerHTML = srcOpts; if (sv) uSource.value = sv;
 
       const shopOpts = Object.entries(t('shopTypes')).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
       const stv = sType.value; sType.innerHTML = shopOpts; if (stv) sType.value = stv;
@@ -1042,9 +1078,7 @@
     }
 
     function renderShopping() {
-      const visible = shoppingFilter === 'all'
-        ? shoppingList
-        : shoppingList.filter(x => (x.type || 'kirana') === shoppingFilter);
+      const visible = shoppingFilter === 'all' ? shoppingList : shoppingList.filter(x => (x.type || 'kirana') === shoppingFilter);
       const estSum = visible.reduce((s, x) => s + (Number(x.est) || 0), 0);
       const doneSum = visible.filter(x => x.done).reduce((s, x) => s + (Number(x.est) || 0), 0);
       const stLbls = t('shopTypes');
@@ -1088,20 +1122,11 @@
       receiptMeta.textContent = `${t('lblDay')}: ${b.date} • ${t('lblConfirmMode')}: ${modeLbls[b.mode || 'UPI'] || b.mode || 'UPI'}`;
       receiptTotal.textContent = `${t('shopEst')}: ${inr(b.total)}`;
       receiptBody.innerHTML = (b.items || []).map(it => `
-        <tr>
-          <td>${esc(it.name)}</td>
-          <td>${esc(it.qty || '-')}</td>
-          <td><strong>${inr(it.amount)}</strong></td>
-        </tr>`).join('');
+        <tr><td>${esc(it.name)}</td><td>${esc(it.qty || '-')}</td><td><strong>${inr(it.amount)}</strong></td></tr>`).join('');
       billReceiptModal.classList.remove('hidden');
       billReceiptModal.setAttribute('aria-hidden', 'false');
     };
-
-    closeReceiptBtn.onclick = () => {
-      billReceiptModal.classList.add('hidden');
-      billReceiptModal.setAttribute('aria-hidden', 'true');
-    };
-
+    closeReceiptBtn.onclick = () => { billReceiptModal.classList.add('hidden'); billReceiptModal.setAttribute('aria-hidden', 'true'); };
     printReceiptBtn.onclick = () => {
       document.body.classList.add('print-receipt');
       billReceiptModal.classList.add('printing-receipt');
@@ -1145,24 +1170,19 @@
       const pad = 42, baseY = 240, hMax = 180;
       const slotW = (canvas.width - pad * 2) / keys.length;
       const gl = t('gLabels');
-
       [[gl[0], '#10b981'], [gl[1], '#38bdf8'], [gl[2], '#f43f5e']].forEach(([lbl, col], idx) => {
         ctx.fillStyle = col; ctx.fillRect(pad + idx * 115, 14, 14, 14);
         ctx.fillStyle = '#f8fafc'; ctx.font = '13px system-ui'; ctx.fillText(lbl, pad + idx * 115 + 20, 26);
       });
-
       keys.forEach((k, i) => {
         const r = map.get(k);
         const x0 = pad + i * slotW + slotW * 0.15;
         const bw = Math.max(10, (slotW * 0.7) / 3);
-        const bars = [[r.inc, '#10b981'], [r.sav, '#38bdf8'], [r.exp, '#f43f5e']];
-        bars.forEach(([v, col], bi) => {
+        [[r.inc, '#10b981'], [r.sav, '#38bdf8'], [r.exp, '#f43f5e']].forEach(([v, col], bi) => {
           const bh = (v / maxVal) * hMax;
-          ctx.fillStyle = col;
-          ctx.fillRect(x0 + bi * (bw + 3), baseY - bh, bw, bh);
+          ctx.fillStyle = col; ctx.fillRect(x0 + bi * (bw + 3), baseY - bh, bw, bh);
         });
-        ctx.fillStyle = '#cbd5e1'; ctx.font = '12px system-ui';
-        ctx.fillText(k, x0, baseY + 20);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '12px system-ui'; ctx.fillText(k, x0, baseY + 20);
       });
     }
 
@@ -1195,6 +1215,11 @@
         else modeTotals.UPI += a;
       });
 
+      const udharSalaryUnpaid = udharList
+        .filter(u => u.side === 'lena' && (u.source || 'salary') === 'salary')
+        .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
+
+      const freeBalance = inc - exp - sav - hold - udharSalaryUnpaid;
       const netLoan = udharList.reduce((acc, u) => {
         const rem = Math.max(0, Number(u.total) - Number(u.paid || 0));
         return acc + (u.side === 'lena' ? rem : -rem);
@@ -1202,10 +1227,14 @@
 
       sumIncome.textContent = inr(inc);
       sumExpense.textContent = inr(exp);
-      sumBalance.textContent = inr(inc - exp - sav);
+      sumBalance.textContent = inr(freeBalance);
       sumHold.textContent = inr(hold);
-      sumLoanDue.textContent = (netLoan < 0 ? '-' : '') + inr(Math.abs(netLoan));
+      sumLoanDue.textContent = inr(netLoan);
       modeSummaryText.textContent = `UPI ${inr(modeTotals.UPI)} • Cash ${inr(modeTotals.Cash)} • Bank ${inr(modeTotals.Bank)}`;
+
+      const rhs = exp + sav + hold + udharSalaryUnpaid + freeBalance;
+      const ok = Math.abs(inc - rhs) < 1;
+      checkStripText.textContent = `Check: ${inr(inc)} = ${inr(rhs)} (${ok ? 'OK' : 'Mismatch'}) • Salary Udhar: ${inr(udharSalaryUnpaid)}`;
 
       salaryBaseText.textContent = inc ? `${t('baseSalary')} ${inr(inc)}` : t('feedSalary');
       splitPPF.textContent = inr(inc * 0.20);
@@ -1213,14 +1242,13 @@
       splitInv.textContent = inr(inc * 0.15);
 
       const typeLbls = t('types');
-      const catLbls = t('cats');
       const modeLbls = t('modes');
       entryTableBody.innerHTML = list.length
         ? [...list].sort((a, b) => b.date.localeCompare(a.date)).map(e => `
           <tr>
             <td>${esc(e.date)}</td>
             <td><span class="badge">${esc(typeLbls[e.type] || e.type)}</span></td>
-            <td>${esc(catLbls[e.category] || e.category)}</td>
+            <td>${esc(CAT_LABELS[e.category] || e.category)}</td>
             <td><span class="badge">${esc(modeLbls[e.mode || 'UPI'] || e.mode || 'UPI')}</span></td>
             <td>
               ${esc(e.note || '-')}
@@ -1231,12 +1259,16 @@
           </tr>`).join('')
         : `<tr><td colspan="7" class="sub">${esc(t('noEntries'))}</td></tr>`;
 
+      const srcLbls = t('sources');
       udharBody.innerHTML = udharList.length
         ? udharList.map(u => {
           const rem = Math.max(0, Number(u.total) - Number(u.paid || 0));
+          const src = u.source || 'salary';
           const msg = encodeURIComponent(`Namaste ${u.person}, Hisab-Kitab reminder: ${u.side === 'lena' ? t('uLena') : t('uDena')} ${inr(rem)} (Due: ${u.due}).`);
           return `<tr>
-            <td>${esc(u.person)}</td><td>${esc(u.side === 'lena' ? t('uLena') : t('uDena'))}</td>
+            <td>${esc(u.person)}</td>
+            <td>${esc(u.side === 'lena' ? t('uLena') : t('uDena'))}</td>
+            <td><span class="badge">${esc(srcLbls[src] || src)}</span></td>
             <td>${inr(u.total)}</td><td>${inr(u.paid || 0)}</td><td class="orange"><strong>${inr(rem)}</strong></td>
             <td>${esc(u.due)}</td>
             <td class="no-print row">
@@ -1246,7 +1278,7 @@
             </td>
           </tr>`;
         }).join('')
-        : `<tr><td colspan="7" class="sub">${esc(t('noUdhar'))}</td></tr>`;
+        : `<tr><td colspan="8" class="sub">${esc(t('noUdhar'))}</td></tr>`;
 
       emiBody.innerHTML = emis.length
         ? emis.map(e => {
@@ -1299,23 +1331,18 @@
       const shop = skShopName.value.trim() || 'Kirana Store';
       const total = skItems.filter(x => x.done).reduce((s, x) => s + (Number(x.est) || 0), 0);
       const payload = {
-        role: 'return',
-        shop,
-        date: todayStr,
+        role: 'return', shop, date: todayStr,
         items: skItems.map(x => ({ t: x.type || 'kirana', n: x.name, q: x.qty || '', r: Number(x.est) || 0, d: Boolean(x.done) }))
       };
       const url = buildBillUrl(payload);
-      const txt = `${shop} Bill (${inr(total)}):\n${url}`;
       skMsg.textContent = url;
-      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+      window.open('https://wa.me/?text=' + encodeURIComponent(`${shop} Bill (${inr(total)}):\n${url}`), '_blank');
     };
 
     function openBillModal(url, isImport) {
       incomingBillPayload = isImport ? incomingBillPayload : null;
       billModalTitle.textContent = isImport ? t('billRecvTitle') : t('billSendTitle');
-      billModalDesc.textContent = isImport
-        ? `${incomingBillPayload?.shop || 'Shopkeeper'} — ${t('billRecvDesc')}`
-        : t('billSendDesc');
+      billModalDesc.textContent = isImport ? `${incomingBillPayload?.shop || 'Shopkeeper'} — ${t('billRecvDesc')}` : t('billSendDesc');
       billLinkInput.value = url;
       billModalMsg.textContent = '';
       importBillBtn.classList.toggle('hidden', !isImport);
@@ -1323,29 +1350,15 @@
       billLinkModal.classList.remove('hidden');
       billLinkModal.setAttribute('aria-hidden', 'false');
     }
-    closeBillModalBtn.onclick = () => {
-      billLinkModal.classList.add('hidden');
-      billLinkModal.setAttribute('aria-hidden', 'true');
-    };
+    closeBillModalBtn.onclick = () => { billLinkModal.classList.add('hidden'); billLinkModal.setAttribute('aria-hidden', 'true'); };
     copyBillLinkBtn.onclick = async () => {
       try { await navigator.clipboard.writeText(billLinkInput.value); } catch { billLinkInput.select(); document.execCommand('copy'); }
       billModalMsg.textContent = t('copied');
     };
-    waBillLinkBtn.onclick = () => {
-      window.open('https://wa.me/?text=' + encodeURIComponent('Hisab-Kitab List:\n' + billLinkInput.value), '_blank');
-    };
+    waBillLinkBtn.onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('Hisab-Kitab List:\n' + billLinkInput.value), '_blank');
     importBillBtn.onclick = () => {
       if (!incomingBillPayload?.items) return;
-      incomingBillPayload.items.forEach(it => {
-        shoppingList.push({
-          id: uid(),
-          type: it.t || 'kirana',
-          name: it.n || '',
-          qty: it.q || '',
-          est: Number(it.r) || 0,
-          done: Boolean(it.d)
-        });
-      });
+      incomingBillPayload.items.forEach(it => shoppingList.push({ id: uid(), type: it.t || 'kirana', name: it.n || '', qty: it.q || '', est: Number(it.r) || 0, done: Boolean(it.d) }));
       save(K.shopping, shoppingList);
       billModalMsg.textContent = t('billImported');
       render();
@@ -1353,83 +1366,69 @@
     };
 
     sShareLinkBtn.onclick = () => {
-      const visible = shoppingFilter === 'all'
-        ? shoppingList
-        : shoppingList.filter(x => (x.type || 'kirana') === shoppingFilter);
+      const visible = shoppingFilter === 'all' ? shoppingList : shoppingList.filter(x => (x.type || 'kirana') === shoppingFilter);
       if (!visible.length) { shoppingMsg.textContent = t('noShop'); return; }
-      const payload = {
-        role: 'shop',
-        date: todayStr,
+      openBillModal(buildBillUrl({
+        role: 'shop', date: todayStr,
         items: visible.map(x => ({ t: x.type || 'kirana', n: x.name, q: x.qty || '', r: Number(x.est) || 0, d: Boolean(x.done) }))
-      };
-      openBillModal(buildBillUrl(payload), false);
+      }), false);
     };
 
     window.delEntry = (id) => { entries = entries.filter(x => x.id !== id); save(K.entries, entries); render(); };
     window.delUdhar = (id) => { udharList = udharList.filter(x => x.id !== id); save(K.udhar, udharList); render(); };
     window.delEmi = (id) => { emis = emis.filter(x => x.id !== id); save(K.emis, emis); render(); };
     window.delInv = (id) => { invs = invs.filter(x => x.id !== id); save(K.invs, invs); render(); };
-    window.toggleShop = (id) => {
-      shoppingList = shoppingList.map(x => x.id === id ? { ...x, done: !x.done } : x);
-      save(K.shopping, shoppingList); renderShopping();
-    };
-    window.delShop = (id) => {
-      shoppingList = shoppingList.filter(x => x.id !== id);
-      save(K.shopping, shoppingList); renderShopping();
-    };
+    window.toggleShop = (id) => { shoppingList = shoppingList.map(x => x.id === id ? { ...x, done: !x.done } : x); save(K.shopping, shoppingList); renderShopping(); };
+    window.delShop = (id) => { shoppingList = shoppingList.filter(x => x.id !== id); save(K.shopping, shoppingList); renderShopping(); };
     window.openEditShop = (id) => {
       const item = shoppingList.find(x => x.id === id);
       if (!item) return;
       editingShopId = id;
-      esType.value = item.type || 'kirana';
-      esName.value = item.name || '';
-      esQty.value = item.qty || '';
-      esAmt.value = item.est || '';
-      esDone.checked = Boolean(item.done);
-      editShopModal.classList.remove('hidden');
-      editShopModal.setAttribute('aria-hidden', 'false');
-    };
-    window.payPartial = (id) => {
-      const val = parseFloat(prompt(t('payPrompt')));
-      if (Number.isNaN(val) || val <= 0) return;
-      udharList = udharList.map(u => u.id === id ? { ...u, paid: Math.min(Number(u.total), Number(u.paid || 0) + val) } : u);
-      save(K.udhar, udharList); render();
+      esType.value = item.type || 'kirana'; esName.value = item.name || ''; esQty.value = item.qty || '';
+      esAmt.value = item.est || ''; esDone.checked = Boolean(item.done);
+      editShopModal.classList.remove('hidden'); editShopModal.setAttribute('aria-hidden', 'false');
     };
 
-    const closeEditShop = () => {
-      editingShopId = null;
-      editShopModal.classList.add('hidden');
-      editShopModal.setAttribute('aria-hidden', 'true');
+    window.payPartial = (id) => {
+      const u = udharList.find(x => x.id === id);
+      if (!u) return;
+      const rem = Math.max(0, Number(u.total) - Number(u.paid || 0));
+      if (rem <= 0) return;
+      const val = parseFloat(prompt(t('payPrompt')));
+      if (Number.isNaN(val) || val <= 0) return;
+      const pay = Math.min(rem, val);
+      u.paid = Number(u.paid || 0) + pay;
+      save(K.udhar, udharList);
+
+      const src = u.source || 'salary';
+      if (u.side === 'lena') {
+        if (src === 'hold') {
+          entries.push({ id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: pay, date: todayStr, note: `Udhar Returned to Hold: ${u.person}` });
+        } else {
+          entries.push({ id: uid(), type: 'income', category: 'Refund', mode: src === 'prior' ? 'Cash' : 'UPI', amount: pay, date: todayStr, note: `${src === 'prior' ? 'Prior ' : ''}Udhar Recovered: ${u.person}` });
+        }
+      } else {
+        entries.push({ id: uid(), type: 'expense', category: 'General', mode: 'UPI', amount: pay, date: todayStr, note: `Udhar Paid: ${u.person}` });
+      }
+      save(K.entries, entries);
+      render();
     };
+
+    const closeEditShop = () => { editingShopId = null; editShopModal.classList.add('hidden'); editShopModal.setAttribute('aria-hidden', 'true'); };
     cancelEditShopBtn.onclick = closeEditShop;
     editShopForm.onsubmit = (e) => {
       e.preventDefault();
       if (!editingShopId) return;
-      shoppingList = shoppingList.map(x => x.id === editingShopId ? {
-        ...x,
-        type: esType.value,
-        name: esName.value.trim(),
-        qty: esQty.value.trim(),
-        est: parseFloat(esAmt.value) || 0,
-        done: esDone.checked
-      } : x);
-      save(K.shopping, shoppingList);
-      closeEditShop();
-      renderShopping();
+      shoppingList = shoppingList.map(x => x.id === editingShopId ? { ...x, type: esType.value, name: esName.value.trim(), qty: esQty.value.trim(), est: parseFloat(esAmt.value) || 0, done: esDone.checked } : x);
+      save(K.shopping, shoppingList); closeEditShop(); renderShopping();
     };
 
-    const closeConfirmShop = () => {
-      confirmShopModal.classList.add('hidden');
-      confirmShopModal.setAttribute('aria-hidden', 'true');
-    };
+    const closeConfirmShop = () => { confirmShopModal.classList.add('hidden'); confirmShopModal.setAttribute('aria-hidden', 'true'); };
     cancelConfirmShopBtn.onclick = closeConfirmShop;
 
     langSelect.value = lang;
-    langSelect.onchange = () => {
-      lang = langSelect.value;
-      localStorage.setItem(K.lang, lang);
-      render();
-    };
+    langSelect.onchange = () => { lang = langSelect.value; localStorage.setItem(K.lang, lang); render(); };
+    type.addEventListener('change', () => syncCategoryDropdown(type.value));
 
     document.querySelectorAll('.period-btn').forEach(b => b.onclick = () => { period = b.dataset.period; render(); });
     dayPicker.onchange = (e) => { if (e.target.value) { selDay = e.target.value; selMonth = selDay.slice(0,7); selYear = selDay.slice(0,4); render(); } };
@@ -1439,39 +1438,27 @@
     document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
       document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
       b.classList.add('active');
-      ['entriesTab','shoppingTab','udharTab','emiTab','invTab','graphTab','backupTab'].forEach(id =>
-        document.getElementById(id).classList.toggle('hidden', id !== b.dataset.tab)
-      );
+      ['entriesTab','shoppingTab','udharTab','emiTab','invTab','graphTab','backupTab'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== b.dataset.tab));
       if (b.dataset.tab === 'graphTab') renderGraph();
     });
 
     entryForm.onsubmit = (e) => {
       e.preventDefault();
-      entries.push({
-        id: uid(), type: type.value, category: category.value, mode: mode.value,
-        amount: parseFloat(amount.value), date: date.value, note: note.value.trim()
-      });
+      entries.push({ id: uid(), type: type.value, category: category.value, mode: mode.value, amount: parseFloat(amount.value), date: date.value, note: note.value.trim() });
       save(K.entries, entries); amount.value = ''; note.value = ''; render();
     };
 
     sFilter.onchange = () => { shoppingFilter = sFilter.value; renderShopping(); };
     shoppingForm.onsubmit = (e) => {
       e.preventDefault();
-      shoppingList.push({
-        id: uid(), type: sType.value, name: sName.value.trim(),
-        qty: sQty.value.trim(), est: parseFloat(sEst.value) || 0, done: false
-      });
+      shoppingList.push({ id: uid(), type: sType.value, name: sName.value.trim(), qty: sQty.value.trim(), est: parseFloat(sEst.value) || 0, done: false });
       save(K.shopping, shoppingList); sName.value = ''; sQty.value = ''; sEst.value = ''; renderShopping();
     };
 
     sPrintBtn.onclick = () => {
       document.body.classList.add('print-shopping');
-      const cleanup = () => {
-        document.body.classList.remove('print-shopping');
-        window.removeEventListener('afterprint', cleanup);
-      };
-      window.addEventListener('afterprint', cleanup);
-      window.print();
+      const cleanup = () => { document.body.classList.remove('print-shopping'); window.removeEventListener('afterprint', cleanup); };
+      window.addEventListener('afterprint', cleanup); window.print();
     };
 
     sToExpenseBtn.onclick = () => {
@@ -1480,64 +1467,37 @@
       shoppingMsg.textContent = '';
       const total = picked.reduce((s, x) => s + (Number(x.est) || 0), 0);
       confirmShopSummary.textContent = `${t('shopItems')}: ${picked.length} • ${t('shopEst')}: ${inr(total)}`;
-      csMode.value = mode.value || 'UPI';
-      csDate.value = selDay;
-      csClearChecked.checked = true;
-      confirmShopModal.classList.remove('hidden');
-      confirmShopModal.setAttribute('aria-hidden', 'false');
+      csMode.value = mode.value || 'UPI'; csDate.value = selDay; csClearChecked.checked = true;
+      confirmShopModal.classList.remove('hidden'); confirmShopModal.setAttribute('aria-hidden', 'false');
     };
 
     doConfirmShopBtn.onclick = () => {
       const picked = shoppingList.filter(x => x.done);
       if (!picked.length) { closeConfirmShop(); return; }
-
       const billId = 'BILL-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 4).toUpperCase();
       const payMode = csMode.value || 'UPI';
       const payDate = csDate.value || selDay;
       const total = picked.reduce((s, x) => s + (Number(x.est) || 0), 0);
       const firstType = picked[0].type || 'other';
-      const itemsSnapshot = picked.map(x => ({
-        type: x.type || 'kirana',
-        name: x.name,
-        qty: x.qty || '',
-        amount: Number(x.est) || 0
-      }));
+      const itemsSnapshot = picked.map(x => ({ type: x.type || 'kirana', name: x.name, qty: x.qty || '', amount: Number(x.est) || 0 }));
 
-      // Har shopping ka alag bill snapshot — kabhi merge nahi hoga
-      bills.unshift({
-        id: billId,
-        date: payDate,
-        mode: payMode,
-        total,
-        items: itemsSnapshot
-      });
+      bills.unshift({ id: billId, date: payDate, mode: payMode, total, items: itemsSnapshot });
       save(K.bills, bills);
 
       const noteTxt = itemsSnapshot.map(it => `${it.name}${it.qty ? ` (${it.qty})` : ''}`).join(', ').slice(0, 90);
       if (total > 0) {
-        entries.push({
-          id: uid(), type: 'expense', category: SHOP_CAT[firstType] || 'General',
-          mode: payMode, amount: total, date: payDate, note: `Shopping: ${noteTxt}`, billId
-        });
+        entries.push({ id: uid(), type: 'expense', category: SHOP_CAT[firstType] || 'General', mode: payMode, amount: total, date: payDate, note: `Shopping: ${noteTxt}`, billId });
         save(K.entries, entries);
       }
-      if (csClearChecked.checked) {
-        shoppingList = shoppingList.filter(x => !x.done);
-        save(K.shopping, shoppingList);
-      }
+      if (csClearChecked.checked) { shoppingList = shoppingList.filter(x => !x.done); save(K.shopping, shoppingList); }
       closeConfirmShop();
       shoppingMsg.textContent = `${t('addedToExpense')} ${inr(total)} (${billId})`;
       render();
     };
 
-    sClearDoneBtn.onclick = () => {
-      shoppingList = shoppingList.filter(x => !x.done);
-      save(K.shopping, shoppingList); renderShopping();
-    };
+    sClearDoneBtn.onclick = () => { shoppingList = shoppingList.filter(x => !x.done); save(K.shopping, shoppingList); renderShopping(); };
     sWaBtn.onclick = () => {
-      const visible = shoppingFilter === 'all'
-        ? shoppingList
-        : shoppingList.filter(x => (x.type || 'kirana') === shoppingFilter);
+      const visible = shoppingFilter === 'all' ? shoppingList : shoppingList.filter(x => (x.type || 'kirana') === shoppingFilter);
       if (!visible.length) return;
       const stLbls = t('shopTypes');
       const lines = visible.map(x => `${x.done ? '✅' : '⬜'} [${stLbls[x.type || 'kirana'] || x.type}] ${x.name}${x.qty ? ' - ' + x.qty : ''}${x.est ? ' (' + inr(x.est) + ')' : ''}`);
@@ -1546,8 +1506,22 @@
 
     udharForm.onsubmit = (e) => {
       e.preventDefault();
-      udharList.push({ id: uid(), person: uPerson.value.trim(), side: uSide.value, total: parseFloat(uTotal.value), paid: 0, due: uDue.value, note: uNote.value.trim() });
-      save(K.udhar, udharList); e.target.reset(); render();
+      const person = uPerson.value.trim();
+      const side = uSide.value;
+      const source = uSource.value || 'salary';
+      const total = parseFloat(uTotal.value) || 0;
+      const due = uDue.value;
+      const noteTxt = uNote.value.trim();
+      if (!person || total <= 0) return;
+
+      udharList.push({ id: uid(), person, side, source, total, paid: 0, due, note: noteTxt });
+      save(K.udhar, udharList);
+
+      if (side === 'lena' && source === 'hold') {
+        entries.push({ id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: -total, date: todayStr, note: `Udhar from Hold: ${person}` });
+        save(K.entries, entries);
+      }
+      e.target.reset(); render();
     };
 
     emiForm.onsubmit = (e) => {
@@ -1558,10 +1532,7 @@
 
     invForm.onsubmit = (e) => {
       e.preventDefault();
-      invs.push({
-        id: uid(), name: invName.value.trim(), amount: parseFloat(invAmt.value),
-        freq: invFreq.value, day: Number(invDay.value), refMonth: invMonth.value || selMonth
-      });
+      invs.push({ id: uid(), name: invName.value.trim(), amount: parseFloat(invAmt.value), freq: invFreq.value, day: Number(invDay.value), refMonth: invMonth.value || selMonth });
       save(K.invs, invs); e.target.reset(); invMonth.value = selMonth; render();
     };
 
@@ -1569,36 +1540,28 @@
     gYearlyBtn.onclick = () => { graphMode = 'yearly'; gYearlyBtn.classList.add('primary'); gMonthlyBtn.classList.remove('primary'); renderGraph(); };
 
     waSummaryBtn.onclick = () => {
-      const txt = `Hisab-Kitab (${periodLabel.textContent}) - B&S\n${t('income')}: ${sumIncome.textContent}\n${t('expense')}: ${sumExpense.textContent}\n${t('balance')}: ${sumBalance.textContent}\n${t('hold')}: ${sumHold.textContent}\n${t('loanDue')}: ${sumLoanDue.textContent}\n${modeSummaryText.textContent}`;
+      const txt = `Hisab-Kitab (${periodLabel.textContent}) - B&S\n${t('income')}: ${sumIncome.textContent}\n${t('expense')}: ${sumExpense.textContent}\n${t('balance')}: ${sumBalance.textContent}\n${t('hold')}: ${sumHold.textContent}\n${t('loanDue')}: ${sumLoanDue.textContent}\n${checkStripText.textContent}`;
       window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
     };
 
     demoBtn.onclick = () => {
       entries = [
-        { id: uid(), type: 'income', category: 'General', mode: 'Bank', amount: 55000, date: `${selMonth}-01`, note: 'Salary' },
-        { id: uid(), type: 'saving', category: 'PPF', mode: 'Bank', amount: 11000, date: `${selMonth}-03`, note: 'PPF Deposit (20%)' },
-        { id: uid(), type: 'expense', category: 'Rashan', mode: 'UPI', amount: 9500, date: `${selMonth}-05`, note: 'Monthly Grocery' },
-        { id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: 4000, date: `${selMonth}-10`, note: 'Bill Reserve' }
+        { id: uid(), type: 'income', category: 'Salary', mode: 'Bank', amount: 30000, date: `${selMonth}-01`, note: 'Salary' },
+        { id: uid(), type: 'saving', category: 'PPF', mode: 'UPI', amount: 6000, date: `${selMonth}-03`, note: 'PPF' },
+        { id: uid(), type: 'saving', category: 'MutualFund', mode: 'UPI', amount: 4500, date: `${selMonth}-03`, note: 'Mutual Fund' },
+        { id: uid(), type: 'expense', category: 'EMI', mode: 'UPI', amount: 5385, date: `${selMonth}-05`, note: 'Loan EMI' },
+        { id: uid(), type: 'expense', category: 'SchoolFees', mode: 'UPI', amount: 5000, date: `${selMonth}-05`, note: 'School Fees' },
+        { id: uid(), type: 'expense', category: 'Rashan', mode: 'UPI', amount: 415, date: `${selMonth}-06`, note: 'Rashan & Sabji' },
+        { id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: 4500, date: `${selMonth}-07`, note: '15% Emergency Reserve' }
       ];
       shoppingList = [
         { id: uid(), type: 'kirana', name: 'Aata', qty: '10 kg', est: 420, done: false },
         { id: uid(), type: 'sabji', name: 'Tamatar', qty: '1 kg', est: 40, done: true }
       ];
-      bills = [
-        {
-          id: 'BILL-DEMO-1', date: `${selMonth}-05`, mode: 'UPI', total: 9500,
-          items: [{ type: 'kirana', name: 'Monthly Grocery', qty: '1 set', amount: 9500 }]
-        }
-      ];
-      udharList = [
-        { id: uid(), person: 'Rahul', side: 'lena', total: 5000, paid: 2000, due: todayStr, note: 'Part paid' },
-        { id: uid(), person: 'Amit', side: 'dena', total: 1500, paid: 0, due: todayStr, note: 'Return pending' }
-      ];
-      emis = [{ id: uid(), name: 'Home Loan EMI', amount: 14500, day: Math.min(28, new Date().getDate() + 2), start: selMonth }];
-      invs = [
-        { id: uid(), name: 'Mutual Fund SIP', amount: 6000, freq: 'monthly', day: Math.min(28, new Date().getDate() + 1), refMonth: selMonth },
-        { id: uid(), name: 'PPF Annual', amount: 50000, freq: 'yearly', day: 1, refMonth: `${new Date().getFullYear()}-04` }
-      ];
+      bills = [{ id: 'BILL-DEMO-1', date: `${selMonth}-06`, mode: 'UPI', total: 415, items: [{ type: 'kirana', name: 'Rashan & Sabji', qty: '1 set', amount: 415 }] }];
+      udharList = [{ id: uid(), person: 'Rahul', side: 'lena', source: 'prior', total: 4000, paid: 0, due: todayStr, note: 'Prior cash udhar' }];
+      emis = [{ id: uid(), name: 'Home Loan EMI', amount: 5385, day: Math.min(28, new Date().getDate() + 2), start: selMonth }];
+      invs = [{ id: uid(), name: 'Mutual Fund SIP', amount: 4500, freq: 'monthly', day: Math.min(28, new Date().getDate() + 1), refMonth: selMonth }];
       save(K.entries, entries); save(K.shopping, shoppingList); save(K.bills, bills); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
     };
 
@@ -1636,8 +1599,7 @@
     const getPin = () => (/^\d{4}$/.test((localStorage.getItem(K.pin) || '').trim()) ? localStorage.getItem(K.pin).trim() : '');
     function initLock() {
       const p = getPin();
-      lockScreen.classList.toggle('hidden', !p);
-      lockScreen.setAttribute('aria-hidden', String(!p));
+      lockScreen.classList.toggle('hidden', !p); lockScreen.setAttribute('aria-hidden', String(!p));
     }
     savePinBtn.onclick = () => {
       const p = newPinInput.value.trim();
@@ -1656,8 +1618,8 @@
     }
 
     date.value = selDay; dayPicker.value = selDay; monthPicker.value = selMonth; invMonth.value = selMonth; csDate.value = selDay;
+    syncCategoryDropdown(type.value);
 
-    // Handle ?bill=... two-way link
     const params = new URLSearchParams(location.search);
     const billParam = params.get('bill');
     const roleParam = params.get('role');
@@ -1666,31 +1628,16 @@
         const parsed = decodeBill(billParam);
         if (Array.isArray(parsed?.items)) {
           if (roleParam === 'shop') {
-            mainApp.classList.add('hidden');
-            shopkeeperView.classList.remove('hidden');
-            skItems = parsed.items.map(it => ({
-              type: it.t || 'kirana',
-              name: it.n || '',
-              qty: it.q || '',
-              est: Number(it.r) || 0,
-              done: Boolean(it.d)
-            }));
+            mainApp.classList.add('hidden'); shopkeeperView.classList.remove('hidden');
+            skItems = parsed.items.map(it => ({ type: it.t || 'kirana', name: it.n || '', qty: it.q || '', est: Number(it.r) || 0, done: Boolean(it.d) }));
             renderShopkeeper();
           } else {
-            incomingBillPayload = parsed;
-            initLock();
-            render();
-            tabShoppingBtn.click();
-            openBillModal(location.href, true);
+            incomingBillPayload = parsed; initLock(); render(); tabShoppingBtn.click(); openBillModal(location.href, true);
           }
         }
-      } catch {
-        initLock();
-        render();
-      }
+      } catch { initLock(); render(); }
     } else {
-      initLock();
-      render();
+      initLock(); render();
     }
   </script>
 </body>
