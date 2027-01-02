@@ -441,7 +441,7 @@
     </div>
 
     <div class="mode-strip">
-      <span><strong id="lblModeSummary">माध्यम सारांश:</strong> <span id="modeSummaryText">In: Bank ₹0 • Out: UPI ₹0 • Cash ₹0 • Bank ₹0</span></span>
+      <span><strong id="lblModeSummary">माध्यम सारांश:</strong> <span id="modeSummaryText">In: Bank ₹0 • Out: UPI ₹0 • Cash ₹0 • Free Balance ₹0</span></span>
       <span id="checkStripText" class="check-line">✓ Check: ₹0 = ₹0 (OK)</span>
     </div>
 
@@ -1221,31 +1221,39 @@
       document.getElementById('yearPicker').value = selYear;
 
       const list = filterEntries();
-      let inc = 0, priorRec = 0, exp = 0, sav = 0, hold = 0;
+      let inc = 0, exp = 0, sav = 0, hold = 0;
       const modeIn = { UPI: 0, Cash: 0, Bank: 0 };
       const modeOut = { UPI: 0, Cash: 0, Bank: 0 };
+      const holdByMode = { Cash: 0, Bank: 0 };
+
       list.forEach(e => {
         const a = Number(e.amount) || 0;
-        if (e.type === 'income') inc += a;
-        if (e.type === 'recovery') priorRec += a;
-        if (e.type === 'expense') exp += a;
-        if (e.type === 'saving') sav += a;
-        if (e.type === 'hold') hold += a;
         const m = Object.prototype.hasOwnProperty.call(modeIn, e.mode) ? e.mode : 'UPI';
-        if (e.type === 'income' || e.type === 'recovery') modeIn[m] += a;
-        else modeOut[m] += a;
+        if (e.type === 'income' || e.type === 'recovery') {
+          if (e.type === 'income') inc += a;
+          modeIn[m] += a;
+        } else {
+          if (e.type === 'expense') exp += a;
+          if (e.type === 'saving') sav += a;
+          if (e.type === 'hold') {
+            hold += a;
+            if (m === 'Bank') holdByMode.Bank += a;
+            else holdByMode.Cash += a;
+          }
+          if (e.type !== 'hold') modeOut[m] += a;
+        }
       });
 
       const udharSalaryUnpaid = udharList
         .filter(u => u.side === 'lena' && (u.source || 'salary') === 'salary')
         .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
 
-      const udharPriorUnpaid = udharList
-        .filter(u => u.side === 'lena' && u.source === 'prior')
-        .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
-
       const udharHoldUnpaid = udharList
         .filter(u => u.side === 'lena' && u.source === 'hold')
+        .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
+
+      const udharPriorUnpaid = udharList
+        .filter(u => u.side === 'lena' && u.source === 'prior')
         .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
 
       const freeBalance = inc - exp - sav - hold - udharSalaryUnpaid;
@@ -1260,20 +1268,28 @@
       sumBalance.textContent = inr(freeBalance);
       sumHold.textContent = inr(hold);
       sumLoanDue.textContent = inr(netLoan);
-      modeSummaryText.textContent =
-        `In: Bank ${inr(modeIn.Bank)} • Out: UPI ${inr(modeOut.UPI)} • Cash ${inr(modeOut.Cash)} • Bank ${inr(modeOut.Bank)}`;
+
+      const outParts = [
+        `UPI ${inr(modeOut.UPI)}`,
+        `Cash ${inr(modeOut.Cash)}`
+      ];
+      if (holdByMode.Cash > 0) outParts.push(`Hold Cash ${inr(holdByMode.Cash)}`);
+      if (holdByMode.Bank > 0) outParts.push(`Hold Bank ${inr(holdByMode.Bank)}`);
+      if (udharSalaryUnpaid > 0) outParts.push(`Salary Udhar ${inr(udharSalaryUnpaid)}`);
+      if (udharHoldUnpaid > 0) outParts.push(`Hold Udhar ${inr(udharHoldUnpaid)}`);
+      outParts.push(`Free Balance ${inr(freeBalance)}`);
+
+      const priorTag = udharPriorUnpaid > 0
+        ? ` <span class="badge" style="opacity:0.72;">Prior Udhar ${inr(udharPriorUnpaid)}</span>`
+        : '';
+
+      modeSummaryText.innerHTML =
+        `In: Bank ${inr(modeIn.Bank)} • Out: ${outParts.join(' • ')}${priorTag}`;
 
       const rhs = exp + sav + hold + udharSalaryUnpaid + freeBalance;
       const ok = Math.abs(inc - rhs) < 1;
       checkStripText.classList.toggle('mismatch', !ok);
-
-      const parts = [`${ok ? '✓' : '!'} Check: ${inr(inc)} = ${inr(rhs)} (${ok ? 'OK' : 'Mismatch'})`];
-      if (sav > 0) parts.push(`Sav ${inr(sav)}`);
-      if (udharSalaryUnpaid > 0) parts.push(`Salary Udhar ${inr(udharSalaryUnpaid)}`);
-      if (udharPriorUnpaid > 0) parts.push(`Prior Udhar ${inr(udharPriorUnpaid)}`);
-      if (udharHoldUnpaid > 0) parts.push(`Hold Udhar ${inr(udharHoldUnpaid)}`);
-      if (priorRec > 0) parts.push(`Prior Rec ${inr(priorRec)}`);
-      checkStripText.textContent = parts.join(' • ');
+      checkStripText.textContent = `${ok ? '✓' : '!'} Check: ${inr(inc)} = ${inr(rhs)} (${ok ? 'OK' : 'Mismatch'})`;
 
       salaryBaseText.textContent = inc ? `${t('baseSalary')} ${inr(inc)}` : t('feedSalary');
       splitPPF.textContent = inr(inc * 0.20);
@@ -1442,7 +1458,8 @@
       const src = u.source || 'salary';
       if (u.side === 'lena') {
         if (src === 'hold') {
-          entries.push({ id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: pay, date: todayStr, note: `Udhar Returned to Hold: ${u.person}` });
+          const hMode = u.holdMode || 'Cash';
+          entries.push({ id: uid(), type: 'hold', category: 'Emergency', mode: hMode, amount: pay, date: todayStr, note: `Udhar Returned to Hold: ${u.person}` });
           save(K.entries, entries);
         } else if (src === 'prior') {
           entries.push({ id: uid(), type: 'recovery', source: 'prior', category: 'Refund', mode: 'Cash', amount: pay, date: todayStr, note: `Prior Udhar Recovered: ${u.person}` });
@@ -1469,7 +1486,10 @@
 
     langSelect.value = lang;
     langSelect.onchange = () => { lang = langSelect.value; localStorage.setItem(K.lang, lang); render(); };
-    type.addEventListener('change', () => syncCategoryDropdown(type.value));
+    type.addEventListener('change', () => {
+      syncCategoryDropdown(type.value);
+      if (type.value === 'hold') mode.value = 'Cash';
+    });
 
     document.querySelectorAll('.period-btn').forEach(b => b.onclick = () => { period = b.dataset.period; render(); });
     dayPicker.onchange = (e) => { if (e.target.value) { selDay = e.target.value; selMonth = selDay.slice(0,7); selYear = selDay.slice(0,4); render(); } };
@@ -1555,11 +1575,12 @@
       const noteTxt = uNote.value.trim();
       if (!person || total <= 0) return;
 
-      udharList.push({ id: uid(), person, side, source, total, paid: 0, due, note: noteTxt });
+      const selectedHoldMode = mode.value === 'Bank' ? 'Bank' : 'Cash';
+      udharList.push({ id: uid(), person, side, source, holdMode: selectedHoldMode, total, paid: 0, due, note: noteTxt });
       save(K.udhar, udharList);
 
       if (side === 'lena' && source === 'hold') {
-        entries.push({ id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: -total, date: todayStr, note: `Udhar from Hold: ${person}` });
+        entries.push({ id: uid(), type: 'hold', category: 'Emergency', mode: selectedHoldMode, amount: -total, date: todayStr, note: `Udhar from Hold: ${person}` });
         save(K.entries, entries);
       }
       e.target.reset(); render();
@@ -1590,7 +1611,7 @@
         { id: uid(), type: 'income', category: 'Salary', mode: 'Bank', amount: 50000, date: `${selMonth}-01`, note: 'Salary' },
         { id: uid(), type: 'expense', category: 'General', mode: 'UPI', amount: 28598, date: `${selMonth}-03`, note: 'Monthly Expense' },
         { id: uid(), type: 'saving', category: 'MutualFund', mode: 'UPI', amount: 6000, date: `${selMonth}-04`, note: 'Saving / Investment' },
-        { id: uid(), type: 'hold', category: 'Emergency', mode: 'Bank', amount: 7500, date: `${selMonth}-05`, note: 'Emergency Reserve' }
+        { id: uid(), type: 'hold', category: 'Emergency', mode: 'Cash', amount: 7500, date: `${selMonth}-05`, note: 'Emergency Reserve' }
       ];
       shoppingList = [];
       bills = [];
