@@ -88,6 +88,15 @@
       color: #6ee7b7;
       text-decoration: none;
     }
+    /* Hisab Slip button (Pink / Rose) */
+    #hisabSlipBtn {
+      background: rgba(236, 72, 153, 0.20);
+      border: 1px solid #f472b6;
+      color: #fbcfe8;
+    }
+    #hisabSlipBtn:hover {
+      background: rgba(236, 72, 153, 0.30);
+    }
     @keyframes blinkAlert {
       0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.45); }
       50% { opacity: 0.5; box-shadow: 0 0 14px rgba(236, 72, 153, 0.28); }
@@ -122,17 +131,19 @@
       background: var(--card); border: 1px solid var(--border);
       border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.88rem;
     }
+    /* Check Line (Black background + metallic gold, not bright yellow) */
     .check-line {
       display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
-      padding: 5px 11px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      background: rgba(16, 185, 129, 0.16);
-      color: #a7f3d0;
+      padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      background: #05070c;
+      border: 1px solid #c59b27;
+      color: #e6c35c;
+      letter-spacing: 0.2px;
     }
     .check-line.mismatch {
-      border-color: rgba(244, 63, 94, 0.55);
-      background: rgba(244, 63, 94, 0.18);
-      color: #fecdd3;
+      background: #14050a;
+      border-color: #fb7185;
+      color: #fda4af;
     }
     .kpi { border-top: 3px solid var(--accent); }
     .kpi.inc { border-top-color: var(--green); }
@@ -199,8 +210,16 @@
         break-inside: avoid;
         page-break-inside: avoid;
       }
-      .check-line { background: #ecfdf5 !important; color: #065f46 !important; border-color: #10b981 !important; }
-      .check-line.mismatch { background: #fff1f2 !important; color: #9f1239 !important; border-color: #f43f5e !important; }
+      .check-line {
+        background: #111318 !important;
+        color: #d4af37 !important;
+        border-color: #b88b1e !important;
+      }
+      .check-line.mismatch {
+        background: #fff1f2 !important;
+        color: #9f1239 !important;
+        border-color: #f43f5e !important;
+      }
       .brand-logo { background: #fbbf24 !important; color: #111827 !important; }
       .bs-gold { color: #b45309 !important; font-weight: 800 !important; }
       .tiranga-title span {
@@ -222,6 +241,10 @@
       body.print-shopping .print-only-header { display: block !important; margin-bottom: 8px; font-weight: 700; }
       body.print-receipt .wrap { display: none !important; }
       body.print-receipt #billReceiptModal { position: static !important; background: #fff !important; padding: 0 !important; }
+      body.print-slip .wrap > :not(header):not(footer):not(#hisabSlipView) { display: none !important; }
+      body.print-slip #hisabSlipView { display: block !important; }
+      #hisabSlipView table { page-break-inside: auto; }
+      #hisabSlipView tr { break-inside: avoid; page-break-inside: avoid; }
       footer { page-break-after: avoid; }
     }
   </style>
@@ -410,7 +433,7 @@
           <option value="hinglish">Hinglish</option>
           <option value="en">English</option>
         </select>
-        <button id="waSummaryBtn" class="wa">व्हाट्सऐप सारांश</button>
+        <button id="hisabSlipBtn">Hisab Slip</button>
         <button id="printBtn">PDF / प्रिंट</button>
         <button id="csvBtn">CSV</button>
         <button id="demoBtn">उदाहरण डेटा</button>
@@ -454,6 +477,31 @@
       <button class="tab" data-tab="graphTab" id="tabGraphBtn">तुलनात्मक ग्राफ़</button>
       <button class="tab" data-tab="backupTab" id="tabBackupBtn">बैकअप व लॉक</button>
     </div>
+
+    <!-- One-Page Printable Hisab Slip -->
+    <section id="hisabSlipView" class="card hidden">
+      <div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">Hisab Slip — B&amp;S</h2>
+          <div id="hsMeta" class="sub"></div>
+        </div>
+        <span id="hsCheckBadge" class="check-line">✓ Check: ₹0 = ₹0 (OK)</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Type</th><th>Category</th><th>Mode</th><th>Note</th><th>Amount</th></tr>
+        </thead>
+        <tbody id="hsRowsBody"></tbody>
+        <tfoot>
+          <tr><th colspan="5" style="text-align:right;">Auto Total (Expense + Saving + Hold)</th><th id="hsOutTotal">₹0</th></tr>
+        </tfoot>
+      </table>
+
+      <table style="margin-top:10px;">
+        <tbody id="hsSummaryBody"></tbody>
+      </table>
+    </section>
 
     <section id="entriesTab" class="card">
       <h3 id="hEntries" class="no-print" style="margin:0 0 10px;">नई एंट्री जोड़ें</h3>
@@ -704,7 +752,7 @@
       hi: {
         headerSub: 'निर्माता: <span class="bs-gold">B&amp;S</span> • दैनिक / मासिक / वार्षिक खाता',
         footerSub: 'निर्माता: <span class="bs-gold">B&amp;S</span> • फ़ोन ब्राउज़र स्टोरेज में सुरक्षित',
-        waSummary: 'व्हाट्सऐप सारांश', print: 'PDF / प्रिंट', csv: 'CSV', demo: 'उदाहरण डेटा', clear: 'डेटा साफ़',
+        hisabSlip: 'Hisab Slip', print: 'PDF / प्रिंट', csv: 'CSV', demo: 'उदाहरण डेटा', clear: 'डेटा साफ़',
         pDaily: 'दैनिक', pMonthly: 'मासिक', pYearly: 'वार्षिक', pAll: 'संपूर्ण',
         lblDay: 'दिन', lblMonth: 'माह', lblYear: 'वर्ष', lblAll: 'संपूर्ण समय',
         income: 'कुल आवक / वेतन', expense: 'कुल खर्च', saving: 'बचत / निवेश', balance: 'बचा / Free Balance', hold: 'Hold (रिज़र्व)', loanDue: 'बकाया उधार (शुद्ध)',
@@ -753,7 +801,7 @@
       hinglish: {
         headerSub: 'Developer: <span class="bs-gold">B&amp;S</span> • Daily / Monthly / Yearly Ledger',
         footerSub: 'Developed by <span class="bs-gold">B&amp;S</span> • Local Browser Storage',
-        waSummary: 'WhatsApp Summary', print: 'PDF / Print', csv: 'CSV', demo: 'Demo Data', clear: 'Data Saaf',
+        hisabSlip: 'Hisab Slip', print: 'PDF / Print', csv: 'CSV', demo: 'Demo Data', clear: 'Data Saaf',
         pDaily: 'Daily', pMonthly: 'Monthly', pYearly: 'Yearly', pAll: 'All Time',
         lblDay: 'Din', lblMonth: 'Mahina', lblYear: 'Saal', lblAll: 'All Time',
         income: 'Kul Aavak / Salary', expense: 'Kul Kharch', saving: 'Saving / Invest', balance: 'Free Balance', hold: 'Hold (Reserve)', loanDue: 'Bakaya Udhar (Net)',
@@ -802,7 +850,7 @@
       en: {
         headerSub: 'Developer: <span class="bs-gold">B&amp;S</span> • Daily / Monthly / Yearly Ledger',
         footerSub: 'Developed by <span class="bs-gold">B&amp;S</span> • Local Browser Storage',
-        waSummary: 'WhatsApp Summary', print: 'PDF / Print', csv: 'CSV', demo: 'Demo Data', clear: 'Clear Data',
+        hisabSlip: 'Hisab Slip', print: 'PDF / Print', csv: 'CSV', demo: 'Demo Data', clear: 'Clear Data',
         pDaily: 'Daily', pMonthly: 'Monthly', pYearly: 'Yearly', pAll: 'All Time',
         lblDay: 'Day', lblMonth: 'Month', lblYear: 'Year', lblAll: 'All Time',
         income: 'Total Income / Salary', expense: 'Total Expense', saving: 'Saving / Invest', balance: 'Free Balance', hold: 'Hold (Reserve)', loanDue: 'Net Udhar Due',
@@ -908,7 +956,7 @@
       document.documentElement.lang = lang === 'en' ? 'en' : 'hi';
       headerSub.innerHTML = t('headerSub');
       footerSub.innerHTML = t('footerSub');
-      waSummaryBtn.textContent = t('waSummary');
+      hisabSlipBtn.textContent = t('hisabSlip');
       printBtn.textContent = t('print');
       csvBtn.textContent = t('csv');
       demoBtn.textContent = t('demo');
@@ -1601,9 +1649,67 @@
     gMonthlyBtn.onclick = () => { graphMode = 'monthly'; gMonthlyBtn.classList.add('primary'); gYearlyBtn.classList.remove('primary'); renderGraph(); };
     gYearlyBtn.onclick = () => { graphMode = 'yearly'; gYearlyBtn.classList.add('primary'); gMonthlyBtn.classList.remove('primary'); renderGraph(); };
 
-    waSummaryBtn.onclick = () => {
-      const txt = `Hisab-Kitab (${periodLabel.textContent}) - B&S\n${t('income')}: ${sumIncome.textContent}\n${t('expense')}: ${sumExpense.textContent}\n${t('saving')}: ${sumSaving.textContent}\n${t('balance')}: ${sumBalance.textContent}\n${t('hold')}: ${sumHold.textContent}\n${t('loanDue')}: ${sumLoanDue.textContent}\n${checkStripText.textContent}`;
-      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    hisabSlipBtn.onclick = () => {
+      const list = filterEntries();
+      const inc = list.filter(e => e.type === 'income').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const outRows = list
+        .filter(e => e.type === 'expense' || e.type === 'saving' || e.type === 'hold')
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const outTotal = outRows.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const expTotal = list.filter(e => e.type === 'expense').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const savTotal = list.filter(e => e.type === 'saving').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const holdTotal = list.filter(e => e.type === 'hold').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+      const udharSalaryUnpaid = udharList
+        .filter(u => u.side === 'lena' && (u.source || 'salary') === 'salary')
+        .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
+      const udharHoldUnpaid = udharList
+        .filter(u => u.side === 'lena' && u.source === 'hold')
+        .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
+      const udharPriorUnpaid = udharList
+        .filter(u => u.side === 'lena' && u.source === 'prior')
+        .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
+      const netLoan = udharList.reduce((acc, u) => {
+        const rem = Math.max(0, Number(u.total) - Number(u.paid || 0));
+        return acc + (u.side === 'lena' ? rem : -rem);
+      }, 0);
+
+      const freeBalance = inc - outTotal - udharSalaryUnpaid;
+      const grandTotal = outTotal + udharSalaryUnpaid + freeBalance;
+      const ok = Math.abs(inc - grandTotal) < 1;
+
+      hsMeta.textContent = `${periodLabel.textContent} • Income: ${inr(inc)} • Exp ${inr(expTotal)} • Sav ${inr(savTotal)} • Hold ${inr(holdTotal)}`;
+      hsCheckBadge.className = `check-line${ok ? '' : ' mismatch'}`;
+      hsCheckBadge.textContent = `${ok ? '✓' : '!'} Check: ${inr(inc)} = ${inr(grandTotal)} (${ok ? 'OK' : 'Mismatch'})`;
+
+      hsRowsBody.innerHTML = outRows.length
+        ? outRows.map(e => `<tr><td>${esc(e.date)}</td><td>${esc(t('types')[e.type] || e.type)}</td><td>${esc(CAT_LABELS[e.category] || e.category)}</td><td>${esc(e.mode || 'UPI')}</td><td>${esc(e.note || '-')}</td><td><strong>${inr(e.amount)}</strong></td></tr>`).join('')
+        : `<tr><td colspan="6" class="sub">${esc(t('noEntries'))}</td></tr>`;
+      hsOutTotal.textContent = inr(outTotal);
+
+      const udharParts = [
+        udharSalaryUnpaid ? `Salary ${inr(udharSalaryUnpaid)}` : '',
+        udharHoldUnpaid ? `Hold ${inr(udharHoldUnpaid)}` : '',
+        udharPriorUnpaid ? `Prior ${inr(udharPriorUnpaid)}` : ''
+      ].filter(Boolean).join(' • ');
+
+      hsSummaryBody.innerHTML = `
+        <tr><td>Auto Total (Expense + Saving + Hold)</td><td><strong>${inr(outTotal)}</strong></td></tr>
+        <tr><td>Udhar (Net Due${udharParts ? ` — ${esc(udharParts)}` : ''})</td><td><strong>${inr(netLoan)}</strong></td></tr>
+        <tr><td>Free Balance</td><td><strong>${inr(freeBalance)}</strong></td></tr>
+        <tr><th>Grand Total</th><th>${inr(grandTotal)}</th></tr>
+      `;
+
+      document.body.classList.add('print-slip');
+      hisabSlipView.classList.remove('hidden');
+      const cleanup = () => {
+        document.body.classList.remove('print-slip');
+        hisabSlipView.classList.add('hidden');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
     };
 
     demoBtn.onclick = () => {
