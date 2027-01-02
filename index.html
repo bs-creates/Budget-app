@@ -118,9 +118,21 @@
       gap: 12px; margin-bottom: 10px;
     }
     .mode-strip {
-      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
       background: var(--card); border: 1px solid var(--border);
       border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.88rem;
+    }
+    .check-line {
+      display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.16);
+      color: #a7f3d0;
+    }
+    .check-line.mismatch {
+      border-color: rgba(244, 63, 94, 0.55);
+      background: rgba(244, 63, 94, 0.18);
+      color: #fecdd3;
     }
     .kpi { border-top: 3px solid var(--accent); }
     .kpi.inc { border-top-color: var(--green); }
@@ -187,6 +199,8 @@
         break-inside: avoid;
         page-break-inside: avoid;
       }
+      .check-line { background: #ecfdf5 !important; color: #065f46 !important; border-color: #10b981 !important; }
+      .check-line.mismatch { background: #fff1f2 !important; color: #9f1239 !important; border-color: #f43f5e !important; }
       .brand-logo { background: #fbbf24 !important; color: #111827 !important; }
       .bs-gold { color: #b45309 !important; font-weight: 800 !important; }
       .tiranga-title span {
@@ -427,8 +441,8 @@
     </div>
 
     <div class="mode-strip">
-      <span><strong id="lblModeSummary">माध्यम सारांश:</strong> <span id="modeSummaryText">UPI ₹0 • Cash ₹0 • Bank ₹0</span></span>
-      <span id="checkStripText" class="sub">Check: ₹0 = ₹0 (OK)</span>
+      <span><strong id="lblModeSummary">माध्यम सारांश:</strong> <span id="modeSummaryText">In: Bank ₹0 • Out: UPI ₹0 • Cash ₹0 • Bank ₹0</span></span>
+      <span id="checkStripText" class="check-line">✓ Check: ₹0 = ₹0 (OK)</span>
     </div>
 
     <div class="tabs no-print">
@@ -1208,7 +1222,8 @@
 
       const list = filterEntries();
       let inc = 0, priorRec = 0, exp = 0, sav = 0, hold = 0;
-      const modeTotals = { UPI: 0, Cash: 0, Bank: 0 };
+      const modeIn = { UPI: 0, Cash: 0, Bank: 0 };
+      const modeOut = { UPI: 0, Cash: 0, Bank: 0 };
       list.forEach(e => {
         const a = Number(e.amount) || 0;
         if (e.type === 'income') inc += a;
@@ -1216,13 +1231,21 @@
         if (e.type === 'expense') exp += a;
         if (e.type === 'saving') sav += a;
         if (e.type === 'hold') hold += a;
-        const m = e.mode || 'UPI';
-        if (Object.prototype.hasOwnProperty.call(modeTotals, m)) modeTotals[m] += a;
-        else modeTotals.UPI += a;
+        const m = Object.prototype.hasOwnProperty.call(modeIn, e.mode) ? e.mode : 'UPI';
+        if (e.type === 'income' || e.type === 'recovery') modeIn[m] += a;
+        else modeOut[m] += a;
       });
 
       const udharSalaryUnpaid = udharList
         .filter(u => u.side === 'lena' && (u.source || 'salary') === 'salary')
+        .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
+
+      const udharPriorUnpaid = udharList
+        .filter(u => u.side === 'lena' && u.source === 'prior')
+        .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
+
+      const udharHoldUnpaid = udharList
+        .filter(u => u.side === 'lena' && u.source === 'hold')
         .reduce((s, u) => s + Math.max(0, Number(u.total) - Number(u.paid || 0)), 0);
 
       const freeBalance = inc - exp - sav - hold - udharSalaryUnpaid;
@@ -1237,12 +1260,20 @@
       sumBalance.textContent = inr(freeBalance);
       sumHold.textContent = inr(hold);
       sumLoanDue.textContent = inr(netLoan);
-      modeSummaryText.textContent = `UPI ${inr(modeTotals.UPI)} • Cash ${inr(modeTotals.Cash)} • Bank ${inr(modeTotals.Bank)}`;
+      modeSummaryText.textContent =
+        `In: Bank ${inr(modeIn.Bank)} • Out: UPI ${inr(modeOut.UPI)} • Cash ${inr(modeOut.Cash)} • Bank ${inr(modeOut.Bank)}`;
 
       const rhs = exp + sav + hold + udharSalaryUnpaid + freeBalance;
       const ok = Math.abs(inc - rhs) < 1;
-      checkStripText.textContent =
-        `Check: ${inr(inc)} = ${inr(rhs)} (${ok ? 'OK' : 'Mismatch'}) • Sav: ${inr(sav)} • Salary Udhar: ${inr(udharSalaryUnpaid)} • Prior Rec: ${inr(priorRec)}`;
+      checkStripText.classList.toggle('mismatch', !ok);
+
+      const parts = [`${ok ? '✓' : '!'} Check: ${inr(inc)} = ${inr(rhs)} (${ok ? 'OK' : 'Mismatch'})`];
+      if (sav > 0) parts.push(`Sav ${inr(sav)}`);
+      if (udharSalaryUnpaid > 0) parts.push(`Salary Udhar ${inr(udharSalaryUnpaid)}`);
+      if (udharPriorUnpaid > 0) parts.push(`Prior Udhar ${inr(udharPriorUnpaid)}`);
+      if (udharHoldUnpaid > 0) parts.push(`Hold Udhar ${inr(udharHoldUnpaid)}`);
+      if (priorRec > 0) parts.push(`Prior Rec ${inr(priorRec)}`);
+      checkStripText.textContent = parts.join(' • ');
 
       salaryBaseText.textContent = inc ? `${t('baseSalary')} ${inr(inc)}` : t('feedSalary');
       splitPPF.textContent = inr(inc * 0.20);
@@ -1556,13 +1587,14 @@
 
     demoBtn.onclick = () => {
       entries = [
-        { id: uid(), type: 'income', category: 'Salary', mode: 'Bank', amount: 30000, date: `${selMonth}-01`, note: 'Salary' },
-        { id: uid(), type: 'expense', category: 'General', mode: 'UPI', amount: 6500, date: `${selMonth}-03`, note: 'Monthly Expense' },
-        { id: uid(), type: 'saving', category: 'MutualFund', mode: 'UPI', amount: 8500, date: `${selMonth}-04`, note: 'Saving / Investment' }
+        { id: uid(), type: 'income', category: 'Salary', mode: 'Bank', amount: 50000, date: `${selMonth}-01`, note: 'Salary' },
+        { id: uid(), type: 'expense', category: 'General', mode: 'UPI', amount: 28598, date: `${selMonth}-03`, note: 'Monthly Expense' },
+        { id: uid(), type: 'saving', category: 'MutualFund', mode: 'UPI', amount: 6000, date: `${selMonth}-04`, note: 'Saving / Investment' },
+        { id: uid(), type: 'hold', category: 'Emergency', mode: 'Bank', amount: 7500, date: `${selMonth}-05`, note: 'Emergency Reserve' }
       ];
       shoppingList = [];
       bills = [];
-      udharList = [];
+      udharList = [{ id: uid(), person: 'Ajay', side: 'lena', source: 'prior', total: 4000, paid: 0, due: todayStr, note: 'Prior cash udhar' }];
       emis = [];
       invs = [];
       save(K.entries, entries); save(K.shopping, shoppingList); save(K.bills, bills); save(K.udhar, udharList); save(K.emis, emis); save(K.invs, invs); render();
